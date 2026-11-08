@@ -86,13 +86,14 @@ public class ImageViewerTab implements Tab {
 	public static final WiseBand WISE_BAND = WiseBand.W1W2;
 	public static final double OVERLAP_FACTOR = 0.9;
 	public static final int NUMBER_OF_WISE_EPOCHS = 11;
-	public static final int NUMBER_OF_UNWISE_EPOCHS = 8;
+	// 0 denotes AllWISE; the supported cutout releases jump from neo7 to neo11.
+	private static final List<Integer> UNWISE_EPOCHS = List.of(0, 1, 2, 3, 4, 5, 6, 7, 11);
+	public static final int NUMBER_OF_UNWISE_EPOCHS = UNWISE_EPOCHS.size();
 	public static final int WINDOW_SPACING = 25;
 	public static final int CATALOG_PANEL_WIDTH = 700;
 	public static final int PANEL_HEIGHT = 220;
 	public static final int PANEL_WIDTH = 180;
 	public static final int ROW_HEIGHT = 25;
-	public static final int EPOCH_GAP = 6;
 	public static final int SPEED = 200;
 	public static final int ZOOM = 500;
 	public static final int SIZE = 100;
@@ -2856,10 +2857,10 @@ public class ImageViewerTab implements Tab {
 					epochsW1.add(new Epoch(1, 1, 1, mjd));
 					epochsW2.add(new Epoch(2, 0, 0, mjd));
 					epochsW2.add(new Epoch(2, 1, 1, mjd));
-					int year = 2013;
 					for (int i = 2; i <= (NUMBER_OF_UNWISE_EPOCHS - 1) * 2 + 1; i++) {
 						int forward = i % 2 == 0 ? 0 : 1;
-						mjd = convertDateTimeToMJD(LocalDate.of(year + i / 2, 6, 1).atStartOfDay()).doubleValue();
+						int year = 2013 + UNWISE_EPOCHS.get(i / 2);
+						mjd = convertDateTimeToMJD(LocalDate.of(year, 6, 1).atStartOfDay()).doubleValue();
 						epochsW1.add(new Epoch(1, i, forward, mjd));
 						epochsW2.add(new Epoch(2, i, forward, mjd));
 					}
@@ -3916,12 +3917,12 @@ public class ImageViewerTab implements Tab {
 	}
 
 	private InputStream getUnwiseImageData(int band, int epoch) throws Exception {
-		epoch /= 2;
+		int unwiseEpochNumber = UNWISE_EPOCHS.get(epoch / 2);
 		String unwiseEpoch;
-		if (epoch == 0) {
+		if (unwiseEpochNumber == 0) {
 			unwiseEpoch = "allwise";
 		} else {
-			unwiseEpoch = "neo" + epoch;
+			unwiseEpoch = "neo" + unwiseEpochNumber;
 		}
 		String unwiseURL = "https://unwise.me/cutout_fits?version=%s&ra=%f&dec=%f&size=%d&bands=%d&file_img_m=on"
 				.formatted(unwiseEpoch, targetRa, targetDec, size, band);
@@ -3941,7 +3942,10 @@ public class ImageViewerTab implements Tab {
 			long largest = sizes.get(0);
 			return new ByteArrayInputStream(entries.get(largest));
 		} catch (Exception e) {
-			return getUnwiseImageData(band, epoch - 1);
+			if (epoch / 2 == 0) {
+					throw e;
+				}
+				return getUnwiseImageData(band, (epoch / 2 - 1) * 2);
 		}
 	}
 
