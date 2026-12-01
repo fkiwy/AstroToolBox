@@ -56,6 +56,12 @@ import java.util.*;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorCompletionService;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Stream;
 
 import static astro.tool.box.function.AstrometricFunctions.*;
@@ -94,6 +100,12 @@ public class ImageViewerTab implements Tab {
 	public static final int PROPER_MOTION = 100;
 	public static final String OVERLAYS_KEY = "overlays";
 	public static final String CHANGE_FOV_TEXT = "Current field of view: %d\" " + INFO_ICON;
+	private static final int WISE_DOWNLOAD_LIMIT = 3;
+	private static final ExecutorService WISE_DOWNLOADS = Executors.newFixedThreadPool(WISE_DOWNLOAD_LIMIT, task -> {
+		Thread thread = new Thread(task, "WISEview cutout");
+		thread.setDaemon(true);
+		return thread;
+	});
 
 	// Reference epochs:
 	// AllWISE: 2010.559
@@ -305,7 +317,8 @@ public class ImageViewerTab implements Tab {
 	private double previousRa;
 	private double previousDec;
 	private boolean loadImages;
-	private boolean stopDownloadProcess;
+	private volatile boolean stopDownloadProcess;
+	private final AtomicLong flipbookRequest = new AtomicLong();
 	private boolean flipbookComplete;
 	private boolean imageCutOff;
 	private boolean timerStopped;
@@ -707,6 +720,7 @@ public class ImageViewerTab implements Tab {
 			mainControlPanel.add(stopDownloadButton);
 			stopDownloadButton.addActionListener((ActionEvent evt) -> {
 				stopDownloadProcess = true;
+				flipbookRequest.incrementAndGet();
 				enableAll();
 			});
 
@@ -2608,6 +2622,7 @@ public class ImageViewerTab implements Tab {
 	}
 
 	public boolean assembleFlipbook() {
+		long request = flipbookRequest.incrementAndGet();
 		try {
 			timer.stop();
 			timerStopped = true;
@@ -2878,15 +2893,21 @@ public class ImageViewerTab implements Tab {
 					epochsW1.sort(Comparator.comparingInt(Epoch::getEpoch).thenComparingInt(Epoch::getForward));
 					epochsW2.sort(Comparator.comparingInt(Epoch::getEpoch).thenComparingInt(Epoch::getForward));
 				}
+				if (wiseviewCutouts.isSelected() && !downloadWiseEpochs(epochsW1, epochsW2, request)) {
+					if (stopDownloadProcess) {
+						writeLogEntry("Download process stopped.");
+					}
+					return false;
+				}
 				switch (wiseBand) {
-					case W1 -> downloadRequestedEpochs(null, WiseBand.W1.val, epochsW1, imagesW1);
-					case W2 -> downloadRequestedEpochs(null, WiseBand.W2.val, epochsW2, imagesW2);
+					case W1 -> downloadRequestedEpochs(WiseBand.W1.val, epochsW1, imagesW1);
+					case W2 -> downloadRequestedEpochs(WiseBand.W2.val, epochsW2, imagesW2);
 					case W1W2 -> {
-						downloadRequestedEpochs(null, WiseBand.W1.val, epochsW1, imagesW1);
+						downloadRequestedEpochs(WiseBand.W1.val, epochsW1, imagesW1);
 						if (stopDownloadProcess) {
 							break;
 						}
-						downloadRequestedEpochs(null, WiseBand.W2.val, epochsW2, imagesW2);
+						downloadRequestedEpochs(WiseBand.W2.val, epochsW2, imagesW2);
 					}
 				}
 				if (stopDownloadProcess) {
@@ -3062,7 +3083,9 @@ public class ImageViewerTab implements Tab {
 			showExceptionDialog(baseFrame, ex);
 			hasException = true;
 		} finally {
-			enableAll();
+			if (flipbookRequest.get() == request) {
+				enableAll();
+			}
 		}
 		return true;
 	}
@@ -3668,7 +3691,80 @@ public class ImageViewerTab implements Tab {
 		}
 	}
 
-	private void downloadRequestedEpochs(Integer forward, int band, List<Epoch> epochs,
+	private boolean downloadWiseEpochs(List<Epoch> epochsW1, List<Epoch> epochsW2, long request) throws Exception {
+		Map<String, Epoch> uncached = new LinkedHashMap<>();
+		List<Epoch> epochs = new ArrayList<>();
+		if (wiseBand != WiseBand.W2) {
+			epochs.addAll(epochsW1);
+		}
+		if (wiseBand != WiseBand.W1) {
+			epochs.addAll(epochsW2);
+		}
+		for (Epoch epoch : epochs) {
+			int band = epoch.getBand();
+			String imageKey = band + "_" + epoch.getEpoch();
+			Map<String, ImageContainer> images = band == WiseBand.W1.val ? imagesW1 : imagesW2;
+			if (images.containsKey(imageKey)) {
+				writeLogEntry("band " + band + " | epoch " + epoch.getEpoch() + " | cached");
+			} else {
+				uncached.putIfAbsent(imageKey, epoch);
+			}
+		}
+
+		Tile requestTile = tile;
+		double ra = targetRa;
+		double dec = targetDec;
+		int cutoutSize = size;
+		Deque<Epoch> pending = new ArrayDeque<>(uncached.values());
+		ExecutorCompletionService<Fits> downloads = new ExecutorCompletionService<>(WISE_DOWNLOADS);
+		Map<Future<Fits>, Epoch> inFlight = new HashMap<>();
+		try {
+			while (flipbookRequest.get() == request && (!pending.isEmpty() || !inFlight.isEmpty())) {
+				while (flipbookRequest.get() == request && !pending.isEmpty() && inFlight.size() < WISE_DOWNLOAD_LIMIT) {
+					Epoch epoch = pending.removeFirst();
+					Future<Fits> download = downloads.submit(() -> {
+						if (flipbookRequest.get() != request) {
+							return null;
+						}
+						return getWiseCutout(requestTile, epoch, ra, dec, cutoutSize);
+					});
+					inFlight.put(download, epoch);
+				}
+
+				Future<Fits> download = downloads.poll(100, TimeUnit.MILLISECONDS);
+				if (download == null || flipbookRequest.get() != request) {
+					continue;
+				}
+				Epoch epoch = inFlight.remove(download);
+				int band = epoch.getBand();
+				Map<String, ImageContainer> images = band == WiseBand.W1.val ? imagesW1 : imagesW2;
+				Fits fits;
+				try {
+					fits = download.get();
+				} catch (ExecutionException ex) {
+					if (!(ex.getCause() instanceof IOException failure)) {
+						throw ex;
+					}
+					writeLogEntry("band " + band + " | epoch " + epoch.getEpoch() + " | " + failure.getMessage());
+					writeErrorLog(failure);
+					// Keep completed cutouts and stop scheduling further requests for the failed band.
+					pending.removeIf(next -> next.getBand() == band);
+					continue;
+				}
+				if (fits != null && flipbookRequest.get() == request) {
+					cacheDownloadedEpoch(epoch, images, fits, true);
+				}
+			}
+			return flipbookRequest.get() == request;
+		} catch (InterruptedException ex) {
+			Thread.currentThread().interrupt();
+			return false;
+		} finally {
+			inFlight.keySet().forEach(download -> download.cancel(true));
+		}
+	}
+
+	private void downloadRequestedEpochs(int band, List<Epoch> epochs,
 	                                     Map<String, ImageContainer> images) throws Exception {
 		if (epochs == null) {
 			writeLogEntry("No images found for band " + band + ".");
@@ -3678,7 +3774,7 @@ public class ImageViewerTab implements Tab {
 			retrieveDesiImages(band, images);
 		} else if (ps1Cutouts.isSelected()) {
 			retrievePs1Images(band, images);
-		} else {
+		} else if (unwiseCutouts.isSelected()) {
 			for (Epoch epoch : epochs) {
 				if (stopDownloadProcess) {
 					return;
@@ -3690,76 +3786,26 @@ public class ImageViewerTab implements Tab {
 					writeLogEntry("band " + band + " | epoch " + requestedEpoch + " | cached");
 					continue;
 				}
-				if (unwiseCutouts.isSelected()) {
-					if (requestedEpoch % 2 > 0) {
-						container = images.get(band + "_" + (requestedEpoch - 1));
-						if (container != null) {
-							Fits fits = new Fits();
-							fits.addHDU(Fits.makeHDU(container.image().getHDU(0).getData().getData()));
-							Header header = fits.getHDU(0).getHeader();
-							header.addValue("FORWARD", epoch.getForward(), "Scan direction");
-							header.addValue("MJDMEAN", epoch.getMjdmean(), "Mean MJD");
-							images.put(imageKey, new ImageContainer(requestedEpoch, fits, false));
-							writeLogEntry("band " + band + " | epoch " + requestedEpoch + " | "
-									+ formatDate(epoch.getMjdmean()) + " | downloaded");
-							continue;
-						}
-					}
-				}
-				Fits fits;
-				try {
-					if (wiseviewCutouts.isSelected()) {
-						fits = getWiseCutout(tile, epoch, targetRa, targetDec, size);
-					} else {
-						try (InputStream input = getUnwiseImageData(band, requestedEpoch)) {
-							fits = new Fits(input);
-							try (fits) {
-								fits.getHDU(0);
-							}
-						}
-					}
-				} catch (IOException ex) {
-					writeLogEntry("band " + band + " | epoch " + requestedEpoch + " | " + ex.getMessage());
-					if (wiseviewCutouts.isSelected()) {
-						writeErrorLog(ex);
-					}
-					break;
-				}
-				ImageHDU hdu = (ImageHDU) fits.getHDU(0);
-				Header header = hdu.getHeader();
-				double mjdmean = epoch.getMjdmean();
-				if (wiseviewCutouts.isSelected()) {
-					double mjdmin = header.getDoubleValue("MJDMIN", Double.NaN);
-					double mjdmax = header.getDoubleValue("MJDMAX", Double.NaN);
-					if (Double.isFinite(mjdmin) && Double.isFinite(mjdmax)) {
-						mjdmean = (mjdmin + mjdmax) / 2;
-					}
-				}
-				header.addValue("FORWARD", epoch.getForward(), "Scan direction");
-				header.addValue("MJDMEAN", mjdmean, "Mean MJD");
-				String meanObsDate = formatDate(mjdmean);
-				if (skipBadImages.isSelected()) {
-					ImageData imageData = hdu.getData();
-					float[][] data = (float[][]) imageData.getData();
-					double y = data.length;
-					double x = y > 0 ? data[0].length : 0;
-					int badPixels = 0;
-					for (int i = 0; i < y; i++) {
-						for (int j = 0; j < x; j++) {
-							if (data[i][j] == 0) {
-								badPixels++;
-							}
-						}
-					}
-					if (badPixels > x * y * 0.5) {
-						writeLogEntry("band " + band + " | epoch " + requestedEpoch + " | " + meanObsDate
-								+ " | skipped (poor quality image)");
-						images.put(imageKey, new ImageContainer(requestedEpoch, fits, true));
+				if (requestedEpoch % 2 > 0) {
+					container = images.get(band + "_" + (requestedEpoch - 1));
+					if (container != null) {
+						Fits fits = new Fits();
+						fits.addHDU(Fits.makeHDU(container.image().getHDU(0).getData().getData()));
+						Header header = fits.getHDU(0).getHeader();
+						header.addValue("FORWARD", epoch.getForward(), "Scan direction");
+						header.addValue("MJDMEAN", epoch.getMjdmean(), "Mean MJD");
+						images.put(imageKey, new ImageContainer(requestedEpoch, fits, false));
+						writeLogEntry("band " + band + " | epoch " + requestedEpoch + " | "
+								+ formatDate(epoch.getMjdmean()) + " | downloaded");
 						continue;
 					}
 				}
-				images.put(imageKey, new ImageContainer(requestedEpoch, fits, false));
-				writeLogEntry("band " + band + " | epoch " + requestedEpoch + " | " + meanObsDate + " | downloaded");
+				try (InputStream input = getUnwiseImageData(band, requestedEpoch); Fits fits = new Fits(input)) {
+					cacheDownloadedEpoch(epoch, images, fits, false);
+				} catch (IOException ex) {
+					writeLogEntry("band " + band + " | epoch " + requestedEpoch + " | " + ex.getMessage());
+					break;
+				}
 			}
 		}
 		if (images.isEmpty()) {
@@ -3784,6 +3830,48 @@ public class ImageViewerTab implements Tab {
 		extractHeaderInfo(containers.get(0).image()); // Must be the first image in the list
 		containers.stream().map(ImageContainer::image).forEach(i -> addImage(band, i));
 		epochCount = containers.size();
+	}
+
+	private void cacheDownloadedEpoch(Epoch epoch, Map<String, ImageContainer> images, Fits fits, boolean wiseview)
+			throws Exception {
+		int band = epoch.getBand();
+		int requestedEpoch = epoch.getEpoch();
+		String imageKey = band + "_" + requestedEpoch;
+		ImageHDU hdu = (ImageHDU) fits.getHDU(0);
+		Header header = hdu.getHeader();
+		double mjdmean = epoch.getMjdmean();
+		if (wiseview) {
+			double mjdmin = header.getDoubleValue("MJDMIN", Double.NaN);
+			double mjdmax = header.getDoubleValue("MJDMAX", Double.NaN);
+			if (Double.isFinite(mjdmin) && Double.isFinite(mjdmax)) {
+				mjdmean = (mjdmin + mjdmax) / 2;
+			}
+		}
+		header.addValue("FORWARD", epoch.getForward(), "Scan direction");
+		header.addValue("MJDMEAN", mjdmean, "Mean MJD");
+		String meanObsDate = formatDate(mjdmean);
+		if (skipBadImages.isSelected()) {
+			ImageData imageData = hdu.getData();
+			float[][] data = (float[][]) imageData.getData();
+			double y = data.length;
+			double x = y > 0 ? data[0].length : 0;
+			int badPixels = 0;
+			for (int i = 0; i < y; i++) {
+				for (int j = 0; j < x; j++) {
+					if (data[i][j] == 0) {
+						badPixels++;
+					}
+				}
+			}
+			if (badPixels > x * y * 0.5) {
+				writeLogEntry("band " + band + " | epoch " + requestedEpoch + " | " + meanObsDate
+						+ " | skipped (poor quality image)");
+				images.put(imageKey, new ImageContainer(requestedEpoch, fits, true));
+				return;
+			}
+		}
+		images.put(imageKey, new ImageContainer(requestedEpoch, fits, false));
+		writeLogEntry("band " + band + " | epoch " + requestedEpoch + " | " + meanObsDate + " | downloaded");
 	}
 
 	private String formatDate(double mjd) {

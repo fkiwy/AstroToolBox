@@ -851,6 +851,9 @@ public class ToolboxHelper {
 				|| !("https".equalsIgnoreCase(downloadUri.getScheme()) || "http".equalsIgnoreCase(downloadUri.getScheme()))) {
 			throw new IOException("Missing or invalid FITS download URL returned by WISEview.");
 		}
+		if (Thread.currentThread().isInterrupted()) {
+			throw new InterruptedIOException("WISEview cutout download canceled.");
+		}
 		HttpURLConnection download = establishHttpConnection(downloadUri.toString());
 		try (InputStream input = download.getInputStream()) {
 			return readWiseCutoutFits(input);
