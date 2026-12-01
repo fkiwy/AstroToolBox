@@ -823,20 +823,31 @@ public class ToolboxHelper {
 				+ "coadd_id=" + URLEncoder.encode(tile.getCoadd_id(), StandardCharsets.UTF_8)
 				+ "&band=" + epoch.getBand() + "&epoch=" + epoch.getEpoch()
 				+ "&ra=" + ra + "&dec=" + dec + "&px=" + tile.getPx() + "&py=" + tile.getPy()
-				+ "&size=" + size + "&covmap=true";
+				+ "&size=" + size;
 		WiseCutoutResponse response;
 		HttpURLConnection connection = establishHttpConnection(url);
-		try (BufferedInputStream input = new BufferedInputStream(connection.getInputStream())) {
-			// Custom services can still return FITS directly, including gzip-compressed FITS.
-			if (!CUTOUT_SERVICE_URL.equals(serviceUrl)) {
-				input.mark(1);
-				int firstByte = input.read();
-				input.reset();
-				if (firstByte == 'S' || firstByte == 0x1f) {
-					return readWiseCutoutFits(input);
+		try {
+			if (CUTOUT_SERVICE_URL.equals(serviceUrl)) {
+				int status = connection.getResponseCode();
+				if (status == HttpURLConnection.HTTP_BAD_REQUEST || status == HttpURLConnection.HTTP_INTERNAL_ERROR
+						|| status == HttpURLConnection.HTTP_BAD_GATEWAY) {
+					// Retry with the known working request if the API rejects an omitted covmap flag.
+					connection.disconnect();
+					connection = establishHttpConnection(url + "&covmap=true");
 				}
 			}
-			response = readWiseViewJson(input, WiseCutoutResponse.class);
+			try (BufferedInputStream input = new BufferedInputStream(connection.getInputStream())) {
+				// Custom services can still return FITS directly, including gzip-compressed FITS.
+				if (!CUTOUT_SERVICE_URL.equals(serviceUrl)) {
+					input.mark(1);
+					int firstByte = input.read();
+					input.reset();
+					if (firstByte == 'S' || firstByte == 0x1f) {
+						return readWiseCutoutFits(input);
+					}
+				}
+				response = readWiseViewJson(input, WiseCutoutResponse.class);
+			}
 		} finally {
 			connection.disconnect();
 		}
