@@ -44,7 +44,7 @@ public class Constants {
 
 	public static final String IRSA_TAP_URL = "https://irsa.ipac.caltech.edu/TAP";
 
-	public static final String CUTOUT_SERVICE_URL = "http://byw.tools/cutout";
+	public static final String CUTOUT_SERVICE_URL = "https://moo23y1au0.execute-api.us-west-2.amazonaws.com/default/wise-cutout";
 
 	public static final String VHS_LABEL = "VHS";
 

@@ -6,8 +6,8 @@ public class Tile {
 
 	private String coadd_id;
 	private List<Epoch> epochs;
-	private double px;
-	private double py;
+	private double px = Double.NaN;
+	private double py = Double.NaN;
 
 	@Override
 	public String toString() {

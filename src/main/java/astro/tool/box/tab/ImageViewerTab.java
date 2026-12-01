@@ -2705,7 +2705,7 @@ public class ImageViewerTab implements Tab {
 
 				loadImages = true;
 				flipbookComplete = false;
-				hasException = false;
+				tile = null;
 				imageCutOff = false;
 				imagesW1.clear();
 				imagesW2.clear();
@@ -2807,7 +2807,6 @@ public class ImageViewerTab implements Tab {
 						}
 					}
 				}
-				tile = getWiseTiles(targetRa, targetDec).getFirst();
 			}
 
 			previousSize = size;
@@ -2816,6 +2815,7 @@ public class ImageViewerTab implements Tab {
 			imageNumber = 0;
 
 			if (loadImages) {
+				hasException = false;
 				epochCount = 0;
 				band1Images.clear();
 				band2Images.clear();
@@ -2848,13 +2848,27 @@ public class ImageViewerTab implements Tab {
 						epochsW1.add(new Epoch(1, i, forward, mjd));
 						epochsW2.add(new Epoch(2, i, forward, mjd));
 					}
-				} else {
+				} else if (wiseviewCutouts.isSelected()) {
+					if (tile == null) {
+						try {
+							tile = getWiseTiles(targetRa, targetDec).getFirst();
+						} catch (IOException ex) {
+							writeErrorLog(ex);
+							showErrorDialog(baseFrame, "Could not load WISEview tile metadata: " + ex.getMessage()
+									+ LINE_SEP + "You can try unWISE deep coadds for this target.");
+							hasException = true;
+							return false;
+						}
+					}
 					tile.getEpochs().stream()
 							.forEach(e -> e.setObsDate(convertMJDToDateTime(BigDecimal.valueOf(e.getMjdmean()))));
 					tile.getEpochs().removeIf(e -> e.getObsDate() != null
 							&& (e.getObsDate().getYear() == 2013 || e.getObsDate().getYear() == 2024));
 					epochsW1 = tile.getEpochs().stream().filter(e -> (e.getBand() == 1)).collect(toList());
 					epochsW2 = tile.getEpochs().stream().filter(e -> (e.getBand() == 2)).collect(toList());
+				} else {
+					epochsW1 = new ArrayList<>();
+					epochsW2 = new ArrayList<>();
 				}
 				epochsW1.sort(Comparator.comparingInt(Epoch::getEpoch).thenComparingInt(Epoch::getForward));
 				epochsW2.sort(Comparator.comparingInt(Epoch::getEpoch).thenComparingInt(Epoch::getForward));
@@ -2884,8 +2898,12 @@ public class ImageViewerTab implements Tab {
 				if (asyncDownloads) {
 					downloadLog.setCaretPosition(0);
 				}
-				if (epochCount < 2) {
-					showInfoDialog(baseFrame, "No images found for the given coordinates.");
+				if (epochCount < 2 || (wiseviewCutouts.isSelected() && wiseBand == WiseBand.W1W2
+						&& (band1Images.isEmpty() || band2Images.isEmpty()))) {
+					String message = wiseviewCutouts.isSelected()
+							? "Could not load enough WISEview images. You can try unWISE deep coadds for this target."
+							: "No images found for the given coordinates.";
+					showInfoDialog(baseFrame, message);
 					hasException = true;
 					return false;
 				}
@@ -3689,21 +3707,33 @@ public class ImageViewerTab implements Tab {
 					}
 				}
 				Fits fits;
-				ImageHDU hdu;
 				try {
-					fits = new Fits(getImageData(band, requestedEpoch));
-					hdu = (ImageHDU) fits.getHDU(0);
-					fits.close();
+					if (wiseviewCutouts.isSelected()) {
+						fits = getWiseCutout(tile, epoch, targetRa, targetDec, size);
+					} else {
+						try (InputStream input = getUnwiseImageData(band, requestedEpoch)) {
+							fits = new Fits(input);
+							try (fits) {
+								fits.getHDU(0);
+							}
+						}
+					}
 				} catch (IOException ex) {
 					writeLogEntry("band " + band + " | epoch " + requestedEpoch + " | " + ex.getMessage());
+					if (wiseviewCutouts.isSelected()) {
+						writeErrorLog(ex);
+					}
 					break;
 				}
-				double mjdmean;
+				ImageHDU hdu = (ImageHDU) fits.getHDU(0);
 				Header header = hdu.getHeader();
+				double mjdmean = epoch.getMjdmean();
 				if (wiseviewCutouts.isSelected()) {
-					mjdmean = getMjdmean(header);
-				} else {
-					mjdmean = epoch.getMjdmean();
+					double mjdmin = header.getDoubleValue("MJDMIN", Double.NaN);
+					double mjdmax = header.getDoubleValue("MJDMAX", Double.NaN);
+					if (Double.isFinite(mjdmin) && Double.isFinite(mjdmax)) {
+						mjdmean = (mjdmin + mjdmax) / 2;
+					}
 				}
 				header.addValue("FORWARD", epoch.getForward(), "Scan direction");
 				header.addValue("MJDMEAN", mjdmean, "Mean MJD");
@@ -3756,12 +3786,6 @@ public class ImageViewerTab implements Tab {
 		epochCount = containers.size();
 	}
 
-	private double getMjdmean(Header header) throws Exception {
-		double mjdmin = header.getDoubleValue("MJDMIN");
-		double mjdmax = header.getDoubleValue("MJDMAX");
-		return (mjdmin + mjdmax) / 2;
-	}
-
 	private String formatDate(double mjd) {
 		LocalDateTime obsDate = convertMJDToDateTime(new BigDecimal(Double.toString(mjd)));
 		return obsDate.format(DATE_FORMATTER);
@@ -3803,40 +3827,33 @@ public class ImageViewerTab implements Tab {
 		}
 	}
 
-	private InputStream getImageData(int band, int epoch) throws Exception {
-		if (unwiseCutouts.isSelected()) {
-			epoch /= 2;
-			String unwiseEpoch;
-			if (epoch == 0) {
-				unwiseEpoch = "allwise";
-			} else {
-				unwiseEpoch = "neo" + epoch;
-			}
-			String unwiseURL = "https://unwise.me/cutout_fits?version=%s&ra=%f&dec=%f&size=%d&bands=%d&file_img_m=on"
-					.formatted(unwiseEpoch, targetRa, targetDec, size, band);
-			try (InputStream fi = establishHttpConnection(unwiseURL).getInputStream();
-			     InputStream bi = new BufferedInputStream(fi, BUFFER_SIZE);
-			     InputStream gzi = new GzipCompressorInputStream(bi);
-			     ArchiveInputStream ti = new TarArchiveInputStream(gzi)) {
-				ArchiveEntry entry;
-				Map<Long, byte[]> entries = new HashMap();
-				while ((entry = ti.getNextEntry()) != null) {
-					byte[] buf = new byte[(int) entry.getSize()];
-					IOUtils.readFully(ti, buf);
-					entries.put(entry.getSize(), buf);
-				}
-				List<Long> sizes = entries.keySet().stream().collect(toList());
-				sizes.sort(Comparator.reverseOrder());
-				long largest = sizes.get(0);
-				return new ByteArrayInputStream(entries.get(largest));
-			} catch (Exception e) {
-				return getImageData(band, epoch - 1);
-			}
+	private InputStream getUnwiseImageData(int band, int epoch) throws Exception {
+		epoch /= 2;
+		String unwiseEpoch;
+		if (epoch == 0) {
+			unwiseEpoch = "allwise";
 		} else {
-			String imageUrl = getUserSetting(CUTOUT_SERVICE, CUTOUT_SERVICE_URL) + "?ra=" + targetRa + "&dec="
-					+ targetDec + "&size=" + size + "&band=" + band + "&epoch=" + epoch;
-			HttpURLConnection connection = establishHttpConnection(imageUrl);
-			return connection.getInputStream();
+			unwiseEpoch = "neo" + epoch;
+		}
+		String unwiseURL = "https://unwise.me/cutout_fits?version=%s&ra=%f&dec=%f&size=%d&bands=%d&file_img_m=on"
+				.formatted(unwiseEpoch, targetRa, targetDec, size, band);
+		try (InputStream fi = establishHttpConnection(unwiseURL).getInputStream();
+		     InputStream bi = new BufferedInputStream(fi, BUFFER_SIZE);
+		     InputStream gzi = new GzipCompressorInputStream(bi);
+		     ArchiveInputStream ti = new TarArchiveInputStream(gzi)) {
+			ArchiveEntry entry;
+			Map<Long, byte[]> entries = new HashMap();
+			while ((entry = ti.getNextEntry()) != null) {
+				byte[] buf = new byte[(int) entry.getSize()];
+				IOUtils.readFully(ti, buf);
+				entries.put(entry.getSize(), buf);
+			}
+			List<Long> sizes = entries.keySet().stream().collect(toList());
+			sizes.sort(Comparator.reverseOrder());
+			long largest = sizes.get(0);
+			return new ByteArrayInputStream(entries.get(largest));
+		} catch (Exception e) {
+			return getUnwiseImageData(band, epoch - 1);
 		}
 	}
 

@@ -24,6 +24,7 @@ import com.itextpdf.text.pdf.PdfContentByte;
 import com.itextpdf.text.pdf.PdfTemplate;
 import com.itextpdf.text.pdf.PdfWriter;
 import nom.tam.fits.Fits;
+import nom.tam.fits.FitsException;
 import nom.tam.fits.ImageData;
 import nom.tam.fits.ImageHDU;
 import org.jfree.chart.JFreeChart;
@@ -795,9 +796,94 @@ public class ToolboxHelper {
 	}
 
 	public static Tiles getWiseTiles(double degRA, double degDE) throws IOException {
-		String url = "http://byw.tools/tiles?ra=%f&dec=%f".formatted(degRA, degDE);
-		String response = readResponse(establishHttpConnection(url), "WiseView");
-		return new Gson().fromJson(response, Tiles.class);
+		String url = "http://byw.tools/tiles?ra=" + degRA + "&dec=" + degDE;
+		HttpURLConnection connection = establishHttpConnection(url);
+		try (InputStream input = connection.getInputStream()) {
+			Tiles tiles = readWiseViewJson(input, Tiles.class);
+			if (tiles.getTiles() == null || tiles.getTiles().isEmpty()) {
+				throw new IOException("No WISE tiles found for the given coordinates.");
+			}
+			Tile tile = tiles.getFirst();
+			if (tile == null || tile.getCoadd_id() == null || tile.getCoadd_id().isBlank()
+					|| !Double.isFinite(tile.getPx()) || !Double.isFinite(tile.getPy()) || tile.getEpochs() == null) {
+				throw new IOException("WISEview returned incomplete tile metadata.");
+			}
+			return tiles;
+		} finally {
+			connection.disconnect();
+		}
+	}
+
+	public static Fits getWiseCutout(Tile tile, Epoch epoch, double ra, double dec, int size) throws IOException {
+		String serviceUrl = getUserSetting(CUTOUT_SERVICE, CUTOUT_SERVICE_URL).strip();
+		if (serviceUrl.isEmpty() || serviceUrl.matches("(?i)https?://byw\\.tools/cutout/?")) {
+			serviceUrl = CUTOUT_SERVICE_URL;
+		}
+		String url = serviceUrl + (serviceUrl.contains("?") ? "&" : "?")
+				+ "coadd_id=" + URLEncoder.encode(tile.getCoadd_id(), StandardCharsets.UTF_8)
+				+ "&band=" + epoch.getBand() + "&epoch=" + epoch.getEpoch()
+				+ "&ra=" + ra + "&dec=" + dec + "&px=" + tile.getPx() + "&py=" + tile.getPy()
+				+ "&size=" + size + "&covmap=true";
+		WiseCutoutResponse response;
+		HttpURLConnection connection = establishHttpConnection(url);
+		try (BufferedInputStream input = new BufferedInputStream(connection.getInputStream())) {
+			// Custom services can still return FITS directly, including gzip-compressed FITS.
+			if (!CUTOUT_SERVICE_URL.equals(serviceUrl)) {
+				input.mark(1);
+				int firstByte = input.read();
+				input.reset();
+				if (firstByte == 'S' || firstByte == 0x1f) {
+					return readWiseCutoutFits(input);
+				}
+			}
+			response = readWiseViewJson(input, WiseCutoutResponse.class);
+		} finally {
+			connection.disconnect();
+		}
+
+		URI downloadUri;
+		try {
+			downloadUri = URI.create(response.url() == null ? "" : response.url());
+		} catch (IllegalArgumentException ex) {
+			throw new IOException("Invalid FITS download URL returned by WISEview.", ex);
+		}
+		if (downloadUri.getHost() == null || downloadUri.getUserInfo() != null
+				|| !("https".equalsIgnoreCase(downloadUri.getScheme()) || "http".equalsIgnoreCase(downloadUri.getScheme()))) {
+			throw new IOException("Missing or invalid FITS download URL returned by WISEview.");
+		}
+		HttpURLConnection download = establishHttpConnection(downloadUri.toString());
+		try (InputStream input = download.getInputStream()) {
+			return readWiseCutoutFits(input);
+		} finally {
+			download.disconnect();
+		}
+	}
+
+	private static <T> T readWiseViewJson(InputStream input, Class<T> responseType) throws IOException {
+		try {
+			T response = new Gson().fromJson(new InputStreamReader(input, StandardCharsets.UTF_8), responseType);
+			if (response == null) {
+				throw new IOException("WISEview returned an empty response.");
+			}
+			return response;
+		} catch (JsonParseException ex) {
+			throw new IOException("WISEview returned invalid JSON.", ex);
+		}
+	}
+
+	private static Fits readWiseCutoutFits(InputStream input) throws IOException {
+		try (Fits fits = new Fits(input)) {
+			// The science image is the primary HDU. A coverage map can follow it.
+			if (!(fits.getHDU(0) instanceof ImageHDU image) || image.getHeader().getIntValue("NAXIS") != 2) {
+				throw new IOException("WISEview returned a FITS file without a primary image.");
+			}
+			return fits;
+		} catch (FitsException ex) {
+			throw new IOException("WISEview returned an unreadable FITS cutout.", ex);
+		}
+	}
+
+	private record WiseCutoutResponse(String url) {
 	}
 
 	public static List<JLabel> getNearestZooniverseSubjects(double degRA, double degDE) {
