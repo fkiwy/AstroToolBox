@@ -5,4 +5,5 @@
 4.5.1,false,2026,02,22,"This is a bugfix release."
 4.5.2,false,2026,04,05,"This release includes minor improvements."
 4.6.0,false,2026,09,13,"This release includes support for SPHEREx spectra and images."
-4.6.1,true,2026,09,17,"This update improves ATB’s handling of unavailable archive servers, preventing the application from becoming blocked when they do not respond. This mitigates the impact of the current issues with the WFCAM archive, which ATB uses to retrieve UHS and UKIDSS catalogue and image data."
+4.6.1,false,2026,09,17,"This update improves ATB’s handling of unavailable archive servers, preventing the application from becoming blocked when they do not respond. This mitigates the impact of the current issues with the WFCAM archive, which ATB uses to retrieve UHS and UKIDSS catalogue and image data."
+4.6.2,true,2026,12,01,"This release restores WISEview cutouts."
