@@ -80,7 +80,7 @@ import static astro.tool.box.util.ServiceHelper.readResponse;
 public class ToolboxHelper {
 
 	public static final String PGM_NAME = "AstroToolBox";
-	public static final String PGM_VERSION = "4.6.1";
+	public static final String PGM_VERSION = "4.6.2";
 	public static final String RELEASES_URL = "https://fkiwy.github.io/AstroToolBox/releases/";
 	public static final String DOCUMENTS_URL = "https://github.com/fkiwy/AstroToolBox/blob/master/doc/";
 
