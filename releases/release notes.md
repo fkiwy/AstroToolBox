@@ -1,5 +1,10 @@
 ## Release notes
 
+### AstroToolBox v4.6.2
+- Restore WISEview cutouts using the new API
+- Download WISEview cutouts in parallel
+- Add unWISE neo11 epoch
+
 ### AstroToolBox v4.6.1
 - Fixed version expiration grace period calculation
 - Added Image Series survey display controls to the Settings tab
