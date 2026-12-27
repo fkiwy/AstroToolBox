@@ -207,6 +207,10 @@ public class ImageViewerTab implements Tab {
 	private List<CatalogEntry> gbmsEntries;
 	private JCheckBox nearestOverlay;
 	private List<CatalogEntry> nearestEntries;
+	private JCheckBox multiplicityOverlay;
+	private List<CatalogEntry> multiplicityEntries;
+	private JCheckBox pairsOverlay;
+	private List<CatalogEntry> pairsEntries;
 	private JCheckBox gaiaDR3Overlay;
 	private JCheckBox noirlabOverlay;
 	private JCheckBox panStarrsOverlay;
@@ -947,6 +951,20 @@ public class ImageViewerTab implements Tab {
 
 			overlayPanel = new JPanel(new GridLayout(1, 2));
 			overlaysControlPanel.add(overlayPanel);
+			multiplicityOverlay = new JCheckBox("NSS multiple", overlays.isMultiplicity());
+			multiplicityOverlay.setToolTipText("Gaia NSS Multiplicity – pair counts and related source IDs");
+			multiplicityOverlay.setForeground(JColor.DARK_GREEN.val);
+			multiplicityOverlay.addActionListener(evt -> processImages());
+			overlayPanel.add(multiplicityOverlay);
+
+			pairsOverlay = new JCheckBox("NSS pairs", overlays.isPairs());
+			pairsOverlay.setToolTipText("Gaia NSS Resolved Pairs – search and plot by primary source");
+			pairsOverlay.setForeground(JColor.LINK_BLUE.val);
+			pairsOverlay.addActionListener(evt -> processImages());
+			overlayPanel.add(pairsOverlay);
+
+			overlayPanel = new JPanel(new GridLayout(1, 2));
+			overlaysControlPanel.add(overlayPanel);
 			gbmsOverlay = new JCheckBox("Gaia GBMS", overlays.isGbms());
 			gbmsOverlay.setToolTipText("Gaia DR4 – Bottom of the Main Sequence");
 			gbmsOverlay.setForeground(JColor.OLIVE.val);
@@ -1240,6 +1258,8 @@ public class ImageViewerTab implements Tab {
 				overlays.setGaiadr4(gaiaOverlay.isSelected());
 				overlays.setGbms(gbmsOverlay.isSelected());
 				overlays.setNearest(nearestOverlay.isSelected());
+				overlays.setMultiplicity(multiplicityOverlay.isSelected());
+				overlays.setPairs(pairsOverlay.isSelected());
 				overlays.setGaiadr3(gaiaDR3Overlay.isSelected());
 				overlays.setNoirlab(noirlabOverlay.isSelected());
 				overlays.setPanstar(panStarrsOverlay.isSelected());
@@ -1963,6 +1983,12 @@ public class ImageViewerTab implements Tab {
 								}
 								if (nearestOverlay.isSelected() && nearestEntries != null) {
 									showCatalogInfo(nearestEntries, mouseX, mouseY, JColor.PURPLE.val);
+								}
+								if (multiplicityOverlay.isSelected() && multiplicityEntries != null) {
+									showCatalogInfo(multiplicityEntries, mouseX, mouseY, JColor.DARK_GREEN.val);
+								}
+								if (pairsOverlay.isSelected() && pairsEntries != null) {
+									showCatalogInfo(pairsEntries, mouseX, mouseY, JColor.LINK_BLUE.val);
 								}
 								if (gaiaDR3Overlay.isSelected() && gaiaDR3Entries != null) {
 									showCatalogInfo(gaiaDR3Entries, mouseX, mouseY, Color.CYAN.darker());
@@ -3236,6 +3262,8 @@ public class ImageViewerTab implements Tab {
 		gaiaEntries = null;
 		gbmsEntries = null;
 		nearestEntries = null;
+		multiplicityEntries = null;
+		pairsEntries = null;
 		gaiaDR3Entries = null;
 		gaiaTpmEntries = null;
 		gaiaDR3TpmEntries = null;
@@ -3457,6 +3485,28 @@ public class ImageViewerTab implements Tab {
 				});
 			} else {
 				drawOverlay(image, nearestEntries, JColor.PURPLE.val, Shape.DIAMOND);
+			}
+		}
+		if (multiplicityOverlay.isSelected()) {
+			if (multiplicityEntries == null) {
+				multiplicityEntries = Collections.emptyList();
+				CompletableFuture.runAsync(() -> {
+					multiplicityEntries = fetchCatalogEntries(new GaiaMultiplicityCatalogEntry());
+					processImages();
+				});
+			} else {
+				drawOverlay(image, multiplicityEntries, JColor.DARK_GREEN.val, Shape.CIRCLE);
+			}
+		}
+		if (pairsOverlay.isSelected()) {
+			if (pairsEntries == null) {
+				pairsEntries = Collections.emptyList();
+				CompletableFuture.runAsync(() -> {
+					pairsEntries = fetchCatalogEntries(new GaiaPairsCatalogEntry());
+					processImages();
+				});
+			} else {
+				drawOverlay(image, pairsEntries, JColor.LINK_BLUE.val, Shape.DIAMOND);
 			}
 		}
 		if (gaiaDR3Overlay.isSelected()) {
@@ -6479,6 +6529,14 @@ public class ImageViewerTab implements Tab {
 
 	public JCheckBox getNearestOverlay() {
 		return nearestOverlay;
+	}
+
+	public JCheckBox getMultiplicityOverlay() {
+		return multiplicityOverlay;
+	}
+
+	public JCheckBox getPairsOverlay() {
+		return pairsOverlay;
 	}
 
 	public JCheckBox getGaiaDR3Overlay() {

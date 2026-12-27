@@ -12,6 +12,8 @@ public class Overlays {
 	private boolean gaiadr4;
 	private boolean gbms;
 	private boolean nearest;
+	private boolean multiplicity;
+	private boolean pairs;
 	private boolean gaiadr3;
 	private boolean noirlab;
 	private boolean panstar;
@@ -59,6 +61,12 @@ public class Overlays {
 		}
 		if (nearest) {
 			overlays.append(ID.GAIA_NEAREST).append(",");
+		}
+		if (multiplicity) {
+			overlays.append(ID.GAIA_MULTIPLICITY).append(",");
+		}
+		if (pairs) {
+			overlays.append(ID.GAIA_PAIRS).append(",");
 		}
 		if (gaiadr3) {
 			overlays.append(ID.GAIADR3).append(",");
@@ -157,6 +165,8 @@ public class Overlays {
 		}
 		gbms = overlays.contains(ID.GAIA_GBMS.name());
 		nearest = overlays.contains(ID.GAIA_NEAREST.name());
+		multiplicity = overlays.contains(ID.GAIA_MULTIPLICITY.name());
+		pairs = overlays.contains(ID.GAIA_PAIRS.name());
 		if (overlays.contains(ID.GAIADR3.name())) {
 			gaiadr3 = true;
 		}
@@ -285,6 +295,22 @@ public class Overlays {
 
 	public void setNearest(boolean nearest) {
 		this.nearest = nearest;
+	}
+
+	public boolean isMultiplicity() {
+		return multiplicity;
+	}
+
+	public void setMultiplicity(boolean multiplicity) {
+		this.multiplicity = multiplicity;
+	}
+
+	public boolean isPairs() {
+		return pairs;
+	}
+
+	public void setPairs(boolean pairs) {
+		this.pairs = pairs;
 	}
 
 	public boolean isGaiadr3() {
@@ -480,7 +506,7 @@ public class Overlays {
 	}
 
 	enum ID {
-		SIMBAD, ALLWISE, CATWISE, UNWISE, GAIADR4, GAIADR3, GAIA_NEAREST, GAIA_GBMS, NOIRLAB, PANSTARRS, SDSS, SPECTRA, VHS, UHS, UKIDSS,
+		SIMBAD, ALLWISE, CATWISE, UNWISE, GAIADR4, GAIADR3, GAIA_PAIRS, GAIA_MULTIPLICITY, GAIA_NEAREST, GAIA_GBMS, NOIRLAB, PANSTARRS, SDSS, SPECTRA, VHS, UHS, UKIDSS,
 		TWOMASS, TESS, DES, GAIAWD, MOCA, SSO, PM_GAIA_DR4, PM_GAIA_DR3, PM_NOIRLAB, PM_CATWISE, PM_UKIDSS, PM_UHS,
 		GHOSTS, LATENTS, HALOS, SPIKES
 	}

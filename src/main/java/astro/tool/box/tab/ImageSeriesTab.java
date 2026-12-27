@@ -775,6 +775,8 @@ public class ImageSeriesTab implements Tab {
 			case UnWiseCatalogEntry.CATALOG_NAME -> imageViewerTab.getUnWiseOverlay().setSelected(true);
 			case GaiaGbmsCatalogEntry.CATALOG_NAME -> imageViewerTab.getGbmsOverlay().setSelected(true);
 			case GaiaNearestCatalogEntry.CATALOG_NAME -> imageViewerTab.getNearestOverlay().setSelected(true);
+			case GaiaMultiplicityCatalogEntry.CATALOG_NAME -> imageViewerTab.getMultiplicityOverlay().setSelected(true);
+			case GaiaPairsCatalogEntry.CATALOG_NAME -> imageViewerTab.getPairsOverlay().setSelected(true);
 			case GaiaDR4CatalogEntry.CATALOG_NAME -> imageViewerTab.getGaiaOverlay().setSelected(true);
 			case GaiaDR3CatalogEntry.CATALOG_NAME -> imageViewerTab.getGaiaDR3Overlay().setSelected(true);
 			case NoirlabCatalogEntry.CATALOG_NAME -> imageViewerTab.getNoirlabOverlay().setSelected(true);
@@ -796,6 +798,8 @@ public class ImageSeriesTab implements Tab {
 		imageViewerTab.getGaiaOverlay().setSelected(false);
 		imageViewerTab.getGbmsOverlay().setSelected(false);
 		imageViewerTab.getNearestOverlay().setSelected(false);
+		imageViewerTab.getMultiplicityOverlay().setSelected(false);
+		imageViewerTab.getPairsOverlay().setSelected(false);
 		imageViewerTab.getGaiaDR3Overlay().setSelected(false);
 		imageViewerTab.getAllWiseOverlay().setSelected(false);
 		imageViewerTab.getCatWiseOverlay().setSelected(false);

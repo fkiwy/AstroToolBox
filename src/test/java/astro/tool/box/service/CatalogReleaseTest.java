@@ -97,11 +97,38 @@ public class CatalogReleaseTest {
 		assert field(models.get(1), "astrometric model").equals("lin");
 		assert field(models.get(2), "astrometric model").equals("jrk");
 
+		var multiplicity = new GaiaMultiplicityCatalogEntry();
+		assert multiplicity.getCatalogQueryUrl().contains("gaiadr4.nss_multiplicity");
+		var systems = fixture("gaia-multiplicity", multiplicity);
+		assert field(systems.get(2), "number of pairs").equals("1");
+
+		var resolved = new GaiaPairsCatalogEntry();
+		assert resolved.getMotionQueryUrl().contains("gaiadr4.nss_resolved_pair");
+		var pairs = fixture("gaia-pairs", resolved);
+		assert systems.get(2).getSourceId().equals(pairs.get(1).getSourceId());
+		String companion = field(pairs.get(1), "secondary source id");
+		assert companion.equals("5000125888629584640");
+		assert field(systems.get(2), "related source ids").contains(companion);
+		assert field(pairs.get(1), "separation (mas)").equals("2534.057");
+		assert field(pairs.get(1), "pair mass (Msun)").isEmpty();
+		assert field(pairs.get(1), "physical flags").equals("(false; false; false)");
+
+		String csv = Files.readString(Path.of("src/test/resources/gaia-pairs.csv"));
+		var other = ServiceHelper.transformResponseToCatalogEntries(csv.replace(companion, "5000125888629584641"), resolved);
+		assert !pairs.get(1).equals(other.get(1));
+		String multiple = Files.readString(Path.of("src/test/resources/gaia-multiplicity.csv"))
+				.replace(",1,(" + companion + ")", ",2,\"(" + companion + ", 5000125888629584641)\"");
+		var triple = ServiceHelper.transformResponseToCatalogEntries(multiple, multiplicity).get(2);
+		assert field(triple, "related source ids").contains("5000125888629584641");
+
 		var overlays = new Overlays();
+		overlays.setMultiplicity(true);
+		overlays.setPairs(true);
 		overlays.setGbms(true);
 		overlays.setNearest(true);
 		var restored = new Overlays();
 		restored.deserialize(overlays.serialize());
+		assert restored.isMultiplicity() && restored.isPairs();
 		assert restored.isGbms() && restored.isNearest();
 	}
 

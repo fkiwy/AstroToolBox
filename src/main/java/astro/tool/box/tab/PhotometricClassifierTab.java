@@ -95,6 +95,8 @@ public class PhotometricClassifierTab implements Tab {
 		catalogInstances.remove(GaiaDR4CatalogEntry.CATALOG_NAME);
 		catalogInstances.remove(GaiaGbmsCatalogEntry.CATALOG_NAME);
 		catalogInstances.remove(GaiaNearestCatalogEntry.CATALOG_NAME);
+		catalogInstances.remove(GaiaMultiplicityCatalogEntry.CATALOG_NAME);
+		catalogInstances.remove(GaiaPairsCatalogEntry.CATALOG_NAME);
 		catalogInstances.remove(GaiaWDCatalogEntry.CATALOG_NAME);
 		catalogInstances.remove(TessCatalogEntry.CATALOG_NAME);
 

@@ -124,6 +124,8 @@ public class ToolboxHelper {
 		catalogInstances.put(gaiaCatalogEntry.getCatalogName(), gaiaCatalogEntry);
 		catalogInstances.put(GaiaGbmsCatalogEntry.CATALOG_NAME, new GaiaGbmsCatalogEntry());
 		catalogInstances.put(GaiaNearestCatalogEntry.CATALOG_NAME, new GaiaNearestCatalogEntry());
+		catalogInstances.put(GaiaMultiplicityCatalogEntry.CATALOG_NAME, new GaiaMultiplicityCatalogEntry());
+		catalogInstances.put(GaiaPairsCatalogEntry.CATALOG_NAME, new GaiaPairsCatalogEntry());
 		GaiaDR3CatalogEntry gaiaDR3CatalogEntry = new GaiaDR3CatalogEntry();
 		catalogInstances.put(gaiaDR3CatalogEntry.getCatalogName(), gaiaDR3CatalogEntry);
 		NoirlabCatalogEntry noirlabCatalogEntry = new NoirlabCatalogEntry();
