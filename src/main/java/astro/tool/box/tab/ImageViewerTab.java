@@ -203,6 +203,10 @@ public class ImageViewerTab implements Tab {
 	private JCheckBox catWiseOverlay;
 	private JCheckBox unWiseOverlay;
 	private JCheckBox gaiaOverlay;
+	private JCheckBox gbmsOverlay;
+	private List<CatalogEntry> gbmsEntries;
+	private JCheckBox nearestOverlay;
+	private List<CatalogEntry> nearestEntries;
 	private JCheckBox gaiaDR3Overlay;
 	private JCheckBox noirlabOverlay;
 	private JCheckBox panStarrsOverlay;
@@ -943,6 +947,20 @@ public class ImageViewerTab implements Tab {
 
 			overlayPanel = new JPanel(new GridLayout(1, 2));
 			overlaysControlPanel.add(overlayPanel);
+			gbmsOverlay = new JCheckBox("Gaia GBMS", overlays.isGbms());
+			gbmsOverlay.setToolTipText("Gaia DR4 – Bottom of the Main Sequence");
+			gbmsOverlay.setForeground(JColor.OLIVE.val);
+			gbmsOverlay.addActionListener(evt -> processImages());
+			overlayPanel.add(gbmsOverlay);
+
+			nearestOverlay = new JCheckBox("Gaia 10 pc", overlays.isNearest());
+			nearestOverlay.setToolTipText(GaiaNearestCatalogEntry.CATALOG_NAME);
+			nearestOverlay.setForeground(JColor.PURPLE.val);
+			nearestOverlay.addActionListener(evt -> processImages());
+			overlayPanel.add(nearestOverlay);
+
+			overlayPanel = new JPanel(new GridLayout(1, 2));
+			overlaysControlPanel.add(overlayPanel);
 
 			noirlabOverlay = new JCheckBox(html("<u>N</u>SC DR2"), overlays.isNoirlab());
 			noirlabOverlay.setForeground(JColor.NAVY.val);
@@ -1220,6 +1238,8 @@ public class ImageViewerTab implements Tab {
 				overlays.setCatwise(catWiseOverlay.isSelected());
 				overlays.setUnwise(unWiseOverlay.isSelected());
 				overlays.setGaiadr4(gaiaOverlay.isSelected());
+				overlays.setGbms(gbmsOverlay.isSelected());
+				overlays.setNearest(nearestOverlay.isSelected());
 				overlays.setGaiadr3(gaiaDR3Overlay.isSelected());
 				overlays.setNoirlab(noirlabOverlay.isSelected());
 				overlays.setPanstar(panStarrsOverlay.isSelected());
@@ -1937,6 +1957,12 @@ public class ImageViewerTab implements Tab {
 								if (gaiaOverlay.isSelected() && gaiaEntries != null) {
 									showCatalogInfo(gaiaEntries, mouseX, mouseY, Color.CYAN.darker());
 									count++;
+								}
+								if (gbmsOverlay.isSelected() && gbmsEntries != null) {
+									showCatalogInfo(gbmsEntries, mouseX, mouseY, JColor.OLIVE.val);
+								}
+								if (nearestOverlay.isSelected() && nearestEntries != null) {
+									showCatalogInfo(nearestEntries, mouseX, mouseY, JColor.PURPLE.val);
 								}
 								if (gaiaDR3Overlay.isSelected() && gaiaDR3Entries != null) {
 									showCatalogInfo(gaiaDR3Entries, mouseX, mouseY, Color.CYAN.darker());
@@ -3208,6 +3234,8 @@ public class ImageViewerTab implements Tab {
 		catWiseTpmEntries = null;
 		unWiseEntries = null;
 		gaiaEntries = null;
+		gbmsEntries = null;
+		nearestEntries = null;
 		gaiaDR3Entries = null;
 		gaiaTpmEntries = null;
 		gaiaDR3TpmEntries = null;
@@ -3407,6 +3435,28 @@ public class ImageViewerTab implements Tab {
 				});
 			} else {
 				drawOverlay(image, gaiaEntries, Color.CYAN.darker(), Shape.CIRCLE);
+			}
+		}
+		if (gbmsOverlay.isSelected()) {
+			if (gbmsEntries == null) {
+				gbmsEntries = Collections.emptyList();
+				CompletableFuture.runAsync(() -> {
+					gbmsEntries = fetchCatalogEntries(new GaiaGbmsCatalogEntry());
+					processImages();
+				});
+			} else {
+				drawOverlay(image, gbmsEntries, JColor.OLIVE.val, Shape.CIRCLE);
+			}
+		}
+		if (nearestOverlay.isSelected()) {
+			if (nearestEntries == null) {
+				nearestEntries = Collections.emptyList();
+				CompletableFuture.runAsync(() -> {
+					nearestEntries = fetchCatalogEntries(new GaiaNearestCatalogEntry());
+					processImages();
+				});
+			} else {
+				drawOverlay(image, nearestEntries, JColor.PURPLE.val, Shape.DIAMOND);
 			}
 		}
 		if (gaiaDR3Overlay.isSelected()) {
@@ -6421,6 +6471,14 @@ public class ImageViewerTab implements Tab {
 
 	public JCheckBox getGaiaOverlay() {
 		return gaiaOverlay;
+	}
+
+	public JCheckBox getGbmsOverlay() {
+		return gbmsOverlay;
+	}
+
+	public JCheckBox getNearestOverlay() {
+		return nearestOverlay;
 	}
 
 	public JCheckBox getGaiaDR3Overlay() {

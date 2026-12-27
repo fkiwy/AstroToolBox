@@ -314,7 +314,7 @@ public class CatalogQueryTab implements Tab {
 		catalogTable.getRowSorter().toggleSortOrder(0);
 		catalogTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 		catalogTable.getSelectionModel().addListSelectionListener((ListSelectionEvent e) -> {
-			if (!e.getValueIsAdjusting()) {
+			if (!e.getValueIsAdjusting() && catalogTable.getSelectedRow() >= 0) {
 				if (currentTable != null && currentTable != catalogTable) {
 					try {
 						currentTable.clearSelection();
@@ -322,9 +322,9 @@ public class CatalogQueryTab implements Tab {
 					}
 				}
 				currentTable = catalogTable;
-				String sourceId = (String) catalogTable.getValueAt(catalogTable.getSelectedRow(), 1);
-				CatalogEntry selected = catalogEntries.stream().filter(entry -> entry.getSourceId().equals(sourceId))
-						.findFirst().get();
+				// A single Gaia source can have several astrometric models.
+				int row = catalogTable.convertRowIndexToModel(catalogTable.getSelectedRow());
+				CatalogEntry selected = catalogEntries.get(row);
 				if (selected != null) {
 					selectedEntry = selected;
 					removeAndRecreateBottomPanel();

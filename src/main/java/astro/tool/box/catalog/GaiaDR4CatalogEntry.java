@@ -7,9 +7,11 @@ import astro.tool.box.enumeration.Band;
 import astro.tool.box.enumeration.Color;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import static astro.tool.box.function.AstrometricFunctions.*;
 import static astro.tool.box.function.NumericFunctions.*;
@@ -17,6 +19,7 @@ import static astro.tool.box.function.PhotometricFunctions.calculateAbsoluteMagn
 import static astro.tool.box.function.PhotometricFunctions.calculateAbsoluteMagnitudeFromParallaxError;
 import static astro.tool.box.util.Comparators.getDoubleComparator;
 import static astro.tool.box.util.Comparators.getLongComparator;
+import static astro.tool.box.util.Comparators.getStringComparator;
 import static astro.tool.box.util.Constants.ESA_GAIA_TAP_URL;
 import static astro.tool.box.util.ConversionFactors.DEG_ARCSEC;
 import static astro.tool.box.util.MiscUtils.*;
@@ -91,7 +94,11 @@ public class GaiaDR4CatalogEntry implements CatalogEntry, ProperMotionQuery, Pro
 	public GaiaDR4CatalogEntry(Map<String, Integer> columns, String[] values) {
 		this.columns = columns;
 		this.values = values;
-		replaceNanValuesByZero(values);
+		for (int i = 0; i < values.length; i++) {
+			if ("NaN".equals(values[i]) || "Infinity".equals(values[i]) || "-Infinity".equals(values[i])) {
+				values[i] = "";
+			}
+		}
 		sourceId = toLong(values[columns.get("source_id")]);
 		ra = toDouble(values[columns.get("ra")]);
 		dec = toDouble(values[columns.get("dec")]);
@@ -117,13 +124,14 @@ public class GaiaDR4CatalogEntry implements CatalogEntry, ProperMotionQuery, Pro
 
 	// First-order propagation of the reported mean flux uncertainty.
 	private double magnitudeError(String band) {
-		double snr = toDouble(values[columns.get("phot_" + band + "_mean_flux_over_error")]);
+		Integer index = columns.get("phot_" + band + "_mean_flux_over_error");
+		double snr = index == null ? 0 : toDouble(values[index]);
 		return snr > 0 ? 2.5 / Math.log(10) / snr : 0;
 	}
 
 	@Override
 	public CatalogEntry copy() {
-		return new GaiaDR4CatalogEntry(columns, values);
+		return getInstance(columns, values);
 	}
 
 	@Override
@@ -177,6 +185,11 @@ public class GaiaDR4CatalogEntry implements CatalogEntry, ProperMotionQuery, Pro
 				Alignment.RIGHT, getDoubleComparator(), false, true));
 		catalogElements.add(new CatalogElement("tot vel (km/s)", roundTo3DecNZ(getTotalVelocity()), Alignment.RIGHT,
 				getDoubleComparator(), false, true));
+		for (Field field : fields()) {
+			catalogElements.add(new CatalogElement(field.title(), value(field),
+					field.numeric() ? Alignment.RIGHT : Alignment.LEFT,
+					field.numeric() ? getDoubleComparator() : getStringComparator(), field.key()));
+		}
 	}
 
 	@Override
@@ -223,37 +236,97 @@ public class GaiaDR4CatalogEntry implements CatalogEntry, ProperMotionQuery, Pro
 		return ESA_GAIA_TAP_URL + encodeQuery(createProperMotionQuery());
 	}
 
+	private static final String ASTROMETRY = "source_id,ra,dec,parallax,parallax_error,pmra,pmra_error,pmdec,pmdec_error";
+	private static final String PHOTOMETRY = "phot_g_mean_mag,phot_bp_mean_mag,phot_rp_mean_mag,"
+			+ "phot_g_mean_flux_over_error,phot_bp_mean_flux_over_error,phot_rp_mean_flux_over_error,"
+			+ "bp_rp,radial_velocity,radial_velocity_error,teff";
+
+	protected record Field(String column, String title, boolean numeric) {
+		Field(String column, String title) {
+			this(column, title, true);
+		}
+
+		String key() {
+			return column.substring(column.indexOf('.') + 1);
+		}
+	}
+
+	private static final List<Field> MAIN_FIELDS = List.of(
+			new Field("g.ruwe", "RUWE"),
+			new Field("g.unreliable_astrometry", "unreliable astrometry", false),
+			new Field("g.unreliable_g_photometry", "unreliable G", false),
+			new Field("g.astrometry_origin", "astrometry origin", false),
+			new Field("g.tentative_parallax_bias", "tentative plx bias (mas)"),
+			new Field("g.blended", "blended flag"),
+			new Field("g.ipd_frac_multi_peak", "IPD multi-peak (%)"),
+			new Field("g.ipd_frac_high_gof", "IPD high GoF (%)"),
+			new Field("g.logg", "log g (dex)"),
+			new Field("g.mh", "[M/H] (dex)"),
+			new Field("g.ap_origin", "AP origin", false),
+			new Field("g.ag", "A_G (mag)"),
+			new Field("g.ebpminrp", "E(BP-RP) (mag)"),
+			new Field("g.extinction_origin", "extinction origin", false),
+			new Field("g.phot_variable_flag", "variability flag", false),
+			new Field("g.phot_variable_score", "variability score"),
+			new Field("g.phot_variable_best_class", "variability class", false),
+			new Field("g.rv_assumed_sb2", "assumed SB2", false),
+			new Field("g.fraction_double_lined", "double-lined fraction"),
+			new Field("g.fraction_emission_lines", "emission-line fraction"),
+			new Field("g.has_systemic_rv", "systemic RV available", false),
+			new Field("g.rv_single_outlier_probability", "RV outlier probability"),
+			new Field("x.teff_espucd", "ESP-UCD Teff (K)"),
+			new Field("x.teff_espucd_uncertainty", "ESP-UCD Teff err (K)"),
+			new Field("x.flags_espucd", "ESP-UCD flags", false),
+			new Field("x.youthindex_espucd", "ESP-UCD youth index"),
+			new Field("x.radius_flame", "FLAME radius (Rsun)"),
+			new Field("x.lum_flame", "FLAME luminosity (Lsun)"),
+			new Field("x.mass_flame", "FLAME mass (Msun)"),
+			new Field("x.flags_flame", "FLAME flags", false));
+
+	protected List<Field> fields() {
+		return MAIN_FIELDS;
+	}
+
+	private String value(Field field) {
+		Integer index = columns.get(field.key());
+		return index == null ? "" : values[index];
+	}
+
+	private String[] appendFields(String[] base, boolean titles) {
+		String[] result = Arrays.copyOf(base, base.length + fields().size());
+		int i = base.length;
+		for (Field field : fields()) {
+			result[i++] = titles ? field.title() : value(field);
+		}
+		return result;
+	}
+
+	protected String fromClause() {
+		return "gaiadr4.gaia_source AS g LEFT OUTER JOIN gaiadr4.ap_xp AS x ON g.source_id = x.source_id";
+	}
+
+	protected String positionAlias() {
+		return "g";
+	}
+
+	protected String photometryColumns() {
+		return "g." + PHOTOMETRY.replace(",", ",g.");
+	}
+
 	private String createCatalogQuery() {
-		StringBuilder query = new StringBuilder();
-		addRow(query, "SELECT source_id,");
-		addRow(query, "       ra,");
-		addRow(query, "       dec,");
-		addRow(query, "       parallax,");
-		addRow(query, "       parallax_error,");
-		addRow(query, "       pmra,");
-		addRow(query, "       pmra_error,");
-		addRow(query, "       pmdec,");
-		addRow(query, "       pmdec_error,");
-		addRow(query, "       phot_g_mean_mag,");
-		addRow(query, "       phot_bp_mean_mag,");
-		addRow(query, "       phot_rp_mean_mag,");
-		addRow(query, "       phot_g_mean_flux_over_error,");
-		addRow(query, "       phot_bp_mean_flux_over_error,");
-		addRow(query, "       phot_rp_mean_flux_over_error,");
-		addRow(query, "       bp_rp,");
-		addRow(query, "       radial_velocity,");
-		addRow(query, "       radial_velocity_error,");
-		addRow(query, "       teff");
-		addRow(query, "FROM   gaiadr4.gaia_source");
-		addRow(query, "WHERE  1=CONTAINS(POINT('ICRS', ra, dec), CIRCLE('ICRS', " + ra + ", " + dec + ", "
-				+ searchRadius / DEG_ARCSEC + "))");
-		return query.toString();
+		String a = positionAlias() + ".";
+		String base = a + ASTROMETRY.replace(",", "," + a) + "," + photometryColumns();
+		String extra = fields().stream().map(Field::column).collect(Collectors.joining(","));
+		return "SELECT " + base + "," + extra + " FROM " + fromClause()
+				+ " WHERE 1=CONTAINS(POINT('ICRS', " + a + "ra, " + a + "dec), CIRCLE('ICRS', " + ra + ", " + dec + ", "
+				+ searchRadius / DEG_ARCSEC + "))";
 	}
 
 	private String createProperMotionQuery() {
 		StringBuilder query = new StringBuilder();
 		addRow(query, createCatalogQuery());
-		addRow(query, "AND    SQRT(pmra * pmra + pmdec * pmdec) >= " + tpm);
+		String a = positionAlias();
+		addRow(query, "AND SQRT(%1$s.pmra * %1$s.pmra + %1$s.pmdec * %1$s.pmdec) >= ".formatted(a) + tpm);
 		return query.toString();
 	}
 
@@ -274,7 +347,7 @@ public class GaiaDR4CatalogEntry implements CatalogEntry, ProperMotionQuery, Pro
 				+ roundTo3Dec(getParallacticDistance()) + ","
 				+ roundTo3Dec(getAbsoluteGmag()) + "," + roundTo3Dec(getTotalProperMotion()) + ","
 				+ roundTo3Dec(getTangentialVelocity()) + "," + roundTo3Dec(getTotalVelocity());
-		return columnValues.split(",", -1);
+		return appendFields(columnValues.split(",", -1), false);
 	}
 
 	@Override
@@ -308,7 +381,7 @@ public class GaiaDR4CatalogEntry implements CatalogEntry, ProperMotionQuery, Pro
 				tang vel (km/s),\
 				tot vel (km/s)\
 				""";
-		return columnTitles.split(",", -1);
+		return appendFields(columnTitles.split(",", -1), true);
 	}
 
 	@Override

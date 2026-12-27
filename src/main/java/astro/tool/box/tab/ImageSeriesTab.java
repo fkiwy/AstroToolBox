@@ -741,7 +741,7 @@ public class ImageSeriesTab implements Tab {
 		catalogTable.setRowSorter(createCatalogTableSorter(defaultTableModel, catalogEntry));
 		catalogTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 		catalogTable.getSelectionModel().addListSelectionListener((ListSelectionEvent e) -> {
-			if (!e.getValueIsAdjusting()) {
+			if (!e.getValueIsAdjusting() && catalogTable.getSelectedRow() >= 0) {
 				if (currentTable != null && currentTable != catalogTable) {
 					try {
 						currentTable.clearSelection();
@@ -749,10 +749,9 @@ public class ImageSeriesTab implements Tab {
 					}
 				}
 				currentTable = catalogTable;
-				String sourceId = (String) catalogTable.getValueAt(catalogTable.getSelectedRow(), 1);
-				CatalogEntry selected = catalogEntries.stream().filter(entry -> {
-					return entry.getSourceId().equals(sourceId);
-				}).findFirst().get();
+				// A single Gaia source can have several astrometric models.
+				int row = catalogTable.convertRowIndexToModel(catalogTable.getSelectedRow());
+				CatalogEntry selected = catalogEntries.get(row);
 				if (selected != null) {
 					activateSelectedCatalogOverlay(imageViewerTab, selected);
 					tabbedPane.setSelectedIndex(0);
@@ -774,6 +773,8 @@ public class ImageSeriesTab implements Tab {
 			case AllWiseCatalogEntry.CATALOG_NAME -> imageViewerTab.getAllWiseOverlay().setSelected(true);
 			case CatWiseCatalogEntry.CATALOG_NAME -> imageViewerTab.getCatWiseOverlay().setSelected(true);
 			case UnWiseCatalogEntry.CATALOG_NAME -> imageViewerTab.getUnWiseOverlay().setSelected(true);
+			case GaiaGbmsCatalogEntry.CATALOG_NAME -> imageViewerTab.getGbmsOverlay().setSelected(true);
+			case GaiaNearestCatalogEntry.CATALOG_NAME -> imageViewerTab.getNearestOverlay().setSelected(true);
 			case GaiaDR4CatalogEntry.CATALOG_NAME -> imageViewerTab.getGaiaOverlay().setSelected(true);
 			case GaiaDR3CatalogEntry.CATALOG_NAME -> imageViewerTab.getGaiaDR3Overlay().setSelected(true);
 			case NoirlabCatalogEntry.CATALOG_NAME -> imageViewerTab.getNoirlabOverlay().setSelected(true);
@@ -793,6 +794,8 @@ public class ImageSeriesTab implements Tab {
 	private void deselectedCatalogOverlay(ImageViewerTab imageViewerTab) {
 		imageViewerTab.getSimbadOverlay().setSelected(false);
 		imageViewerTab.getGaiaOverlay().setSelected(false);
+		imageViewerTab.getGbmsOverlay().setSelected(false);
+		imageViewerTab.getNearestOverlay().setSelected(false);
 		imageViewerTab.getGaiaDR3Overlay().setSelected(false);
 		imageViewerTab.getAllWiseOverlay().setSelected(false);
 		imageViewerTab.getCatWiseOverlay().setSelected(false);

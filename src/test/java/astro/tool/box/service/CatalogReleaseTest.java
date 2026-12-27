@@ -54,10 +54,68 @@ public class CatalogReleaseTest {
 		assert star.getSourceId().equals("5000130351100831616");
 		assert Math.abs(star.getG_err() - 2.5 / Math.log(10) / 578.444) < 1e-8;
 		assert star.getColumnTitles().length == star.getColumnValues().length;
+		assert query.contains("LEFT OUTER JOIN gaiadr4.ap_xp");
+		String enriched = result.lines().findFirst().orElseThrow()
+				+ ",ruwe,unreliable_astrometry,ag,phot_variable_score,teff_espucd,youthindex_espucd,flags_espucd,radius_flame\n"
+				+ result.lines().skip(1).findFirst().orElseThrow() + ",1.03,false,0,0.2,2150,0.6,001,\n";
+		var entry = ServiceHelper.transformResponseToCatalogEntries(enriched, gaia).get(0);
+		entry.loadCatalogElements();
+		assert entry.getCatalogElements().size() == entry.getColumnValues().length;
+		assert field(entry, "RUWE").equals("1.03");
+		assert field(entry, "A_G (mag)").equals("0");
+		assert field(entry, "ESP-UCD flags").equals("001");
+		assert field(entry.copy(), "ESP-UCD youth index").equals("0.6");
+		assert field(entry, "FLAME radius (Rsun)").isEmpty();
+		testGaiaCatalogs();
 		testAsync(result);
 		Overlays overlays = new Overlays();
 		overlays.deserialize("GAIADR2,PM_GAIA_DR2");
 		assert overlays.isGaiadr4() && overlays.isPmgaiadr4();
+	}
+
+	private static String field(CatalogEntry entry, String name) {
+		return entry.getColumnValues()[java.util.Arrays.asList(entry.getColumnTitles()).indexOf(name)];
+	}
+
+	private static void testGaiaCatalogs() throws IOException {
+		var xp = fixture("gaia-dr4-xp", new GaiaDR4CatalogEntry());
+		assert field(xp.get(0), "ESP-UCD Teff (K)").equals("2895.1333");
+		assert field(xp.get(1), "ESP-UCD Teff (K)").isEmpty();
+
+		var gbms = new GaiaGbmsCatalogEntry();
+		assert URLDecoder.decode(gbms.getCatalogQueryUrl(), StandardCharsets.UTF_8).contains("JOIN gaiadr4.gbms");
+		var dwarfs = fixture("gaia-gbms", gbms);
+		assert field(dwarfs.get(0), "geometric distance (pc)").equals("286.80865");
+		assert field(dwarfs.get(0), "DR3 source id").equals("5000130561554090624");
+
+		var nearest = new GaiaNearestCatalogEntry();
+		String query = URLDecoder.decode(nearest.getMotionQueryUrl(), StandardCharsets.UTF_8);
+		assert query.contains("nearest_stars_dynamics") && query.contains("n.pmra") && !query.contains("JOIN");
+		var models = fixture("gaia-nearest", nearest);
+		assert models.stream().distinct().count() == 3;
+		assert field(models.get(0), "common name").equals("Proxima Cen");
+		assert field(models.get(1), "astrometric model").equals("lin");
+		assert field(models.get(2), "astrometric model").equals("jrk");
+
+		var overlays = new Overlays();
+		overlays.setGbms(true);
+		overlays.setNearest(true);
+		var restored = new Overlays();
+		restored.deserialize(overlays.serialize());
+		assert restored.isGbms() && restored.isNearest();
+	}
+
+	private static java.util.List<CatalogEntry> fixture(String name, CatalogEntry catalog) throws IOException {
+		String csv = Files.readString(Path.of("src/test/resources", name + ".csv"));
+		var rows = ServiceHelper.transformResponseToCatalogEntries(csv, catalog);
+		for (CatalogEntry row : rows) {
+			row.loadCatalogElements();
+			assert row.getCatalogElements().size() == row.getColumnTitles().length;
+			assert row.getColumnValues().length == row.getColumnTitles().length;
+			assert row.copy().getClass() == catalog.getClass();
+			assert row.copy().equals(row);
+		}
+		return rows;
 	}
 
 	private static void testAsync(String result) throws IOException {
