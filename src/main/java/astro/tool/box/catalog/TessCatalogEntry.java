@@ -3,6 +3,7 @@ package astro.tool.box.catalog;
 import astro.tool.box.container.CatalogElement;
 import astro.tool.box.container.NumberPair;
 import astro.tool.box.enumeration.*;
+import astro.tool.box.service.AsuQueryService;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -17,11 +18,17 @@ import static astro.tool.box.util.Comparators.getDoubleComparator;
 import static astro.tool.box.util.Comparators.getLongComparator;
 import static astro.tool.box.util.Constants.*;
 import static astro.tool.box.util.ConversionFactors.DEG_ARCSEC;
-import static astro.tool.box.util.ServiceHelper.createVizieRUrl;
 
 public class TessCatalogEntry implements CatalogEntry, WhiteDwarf, Extinction {
 
 	public static final String CATALOG_NAME = "TESS Input Catalog";
+	public static final AsuQueryService ASU = new AsuQueryService("IV/38/tic", List.of(
+			"TIC", "RAJ2000", "DEJ2000", "Plx", "e_Plx", "pmRA", "e_pmRA", "pmDE", "e_pmDE", "Teff", "s_Teff",
+			"logg", "s_logg", "Rad", "s_Rad", "Mass", "s_Mass", "Lum", "s_Lum", "Dist", "s_Dist", "Gmag",
+			"e_Gmag", "BPmag", "e_BPmag", "RPmag", "e_RPmag", "Bmag", "e_Bmag", "Vmag", "e_Vmag", "umag",
+			"e_umag", "gmag", "e_gmag", "rmag", "e_rmag", "imag", "e_imag", "zmag", "e_zmag", "W1mag",
+			"e_W1mag", "W2mag", "e_W2mag", "W3mag", "e_W3mag", "W4mag", "e_W4mag", "Jmag", "e_Jmag", "Hmag",
+			"e_Hmag", "Kmag", "e_Kmag"));
 	private final List<CatalogElement> catalogElements = new ArrayList<>();
 	// TESS Input Catalog identifier
 	private long sourceId;
@@ -383,7 +390,7 @@ public class TessCatalogEntry implements CatalogEntry, WhiteDwarf, Extinction {
 
 	@Override
 	public String getCatalogQueryUrl() {
-		return createVizieRUrl(ra, dec, searchRadius / DEG_ARCSEC, "IV/38/tic", "RAJ2000", "DEJ2000");
+		return ASU.url(this);
 	}
 
 	@Override

@@ -3,6 +3,7 @@ package astro.tool.box.catalog;
 import astro.tool.box.container.CatalogElement;
 import astro.tool.box.container.NumberPair;
 import astro.tool.box.enumeration.*;
+import astro.tool.box.service.AsuQueryService;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -15,11 +16,14 @@ import static astro.tool.box.function.PhotometricFunctions.calculateAbsoluteMagn
 import static astro.tool.box.util.Comparators.*;
 import static astro.tool.box.util.Constants.*;
 import static astro.tool.box.util.ConversionFactors.DEG_ARCSEC;
-import static astro.tool.box.util.ServiceHelper.createVizieRUrl;
 
 public class GaiaWDCatalogEntry implements CatalogEntry, Extinction {
 
 	public static final String CATALOG_NAME = "Gaia EDR3 WD";
+	public static final AsuQueryService ASU = new AsuQueryService("J/MNRAS/508/3877/maincat", List.of(
+			"GaiaEDR3", "WDJname", "RA_ICRS", "DE_ICRS", "Plx", "pmRA", "pmDE", "Gmag", "BPmag", "RPmag",
+			"SDSS12", "umag", "gmag", "rmag", "imag", "zmag", "Pwd", "TeffH", "loggH", "MassH", "TeffHe",
+			"loggHe", "MassHe", "e_TeffH", "e_loggH", "e_MassH", "e_TeffHe", "e_loggHe", "e_MassHe"));
 	private final List<CatalogElement> catalogElements = new ArrayList<>();
 	// Unique source identifier (unique within a particular Data Release)
 	private long sourceId;
@@ -256,7 +260,7 @@ public class GaiaWDCatalogEntry implements CatalogEntry, Extinction {
 
 	@Override
 	public String getCatalogQueryUrl() {
-		return createVizieRUrl(ra, dec, searchRadius / DEG_ARCSEC, "J/MNRAS/508/3877/maincat", "RA_ICRS", "DE_ICRS");
+		return ASU.url(this);
 	}
 
 	@Override

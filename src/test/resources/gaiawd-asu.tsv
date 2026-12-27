@@ -1,0 +1,4 @@
+GaiaEDR3	WDJname	DE_ICRS	Plx	pmRA	pmDE	Gmag	BPmag	RPmag	SDSS12	umag	gmag	rmag	imag	zmag	Pwd	TeffH	loggH	MassH	TeffHe	loggHe	MassHe	e_TeffH	e_loggH	e_MassH	e_TeffHe	e_loggHe	e_MassHe	RA_ICRS
+		deg	mas	mas/yr	mas/yr	mag	mag	mag		mag	mag	mag	mag	mag		K	[cm/s2]	Msun	K	[cm/s2]	Msun	K	[cm/s2]	Msun	K	[cm/s2]	Msun	deg
+-------------------	-----------------------	---------------	----------	---------	---------	-------	-------	-------	-------------------	------	------	------	------	------	---------	---------	---------	---------	---------	---------	---------	--------	---------	---------	--------	---------	---------	---------------
+266077145295627520	WDJ050530.62+524951.92	+52.83067351446	19.0497	12.701	-93.416	11.7184	11.5464	12.0707							0.991564	65545.58	7.615540	0.575866				8968.70	0.069019	0.021155				076.37766883947

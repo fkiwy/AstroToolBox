@@ -2,7 +2,9 @@
 
 Scope covers the 16 entries registered in [ToolboxHelper](src/main/java/astro/tool/box/main/ToolboxHelper.java) at dddde6a2 and the additional [catalog classes](src/main/java/astro/tool/box/catalog). The counts below assume both VizieR and NOIRLab are unavailable.
 
-## DES DR2
+## Harvard ASU cone searches
+
+The TESS Input Catalog v8.0 (IV/38/tic, 55 fields) and Gaia EDR3 WD (J/MNRAS/508/3877/maincat, 29 fields) use the same Harvard ASU service as DES DR2. These three catalogs share a dependency on the Harvard mirror. The TIC search preserves the existing release. The white dwarf search retains the catalogue probabilities and hydrogen and helium model fits with their uncertainties.
 
 DES queries the [Harvard VizieR mirror](https://vizier.cfa.harvard.edu/viz-bin/asu-tsv) through ASU independently of the TAP preference. It still relies on the mirror's copy of VizieR II/371/des_dr2. The reusable AsuQueryService takes one table and a list of output columns, sends the radius in arcseconds and reads tab-separated results. DES requests the five grizY classifiers, flags, uncorrected AUTO magnitudes and errors, plus the coadd ID and equatorial and Galactic coordinates.
 
@@ -74,12 +76,12 @@ Outside the 16, CatWiseRejectEntry and SsoCatalogEntry already use [IRSA TAP](ht
 
 For a second Gaia host, test [AIP](https://gaia.aip.de/tap) for each release independently. Astroquery mast/collections.py also names Mast.Catalogs.GaiaDR2.Cone and GaiaDR3.Cone. Compare projected fields before enabling either MAST fallback.
 
-## Two service adapters
+## Original service adapter proposals
 
 * **TESS Input Catalog** — Use [MAST API](https://mast.stsci.edu/api/v0/invoke) with Mast.Catalogs.Tess.Cone or Mast.Catalogs.Filtered.Tic. Astroquery mast/collections.py references both. POST a form-encoded request with JSON parameters, page through results and map fields by name. Check TIC version against IV/38/tic, ID, original versus propagated coordinates, magnitudes, stellar parameters and uncertainties. Check [MAST catalogs TAP](https://mast.stsci.edu/vo-tap/api/v0.1/tic) for an equivalent table first if retaining CSV is important.
 * **UKIDSS DR11** — Astroquery ukidss/core.py lists UKIDSSDR11PLUS at the [WFCAM Science Archive](http://wsa.roe.ac.uk/). Reuse the UHS region/download pattern with survey-specific selection. Preserve LAS, GCS, GPS, DXS and UDS separately and follow Survey.motionSurveys() for motion queries. Verify release access, radius units, missing-value sentinels and aperture corrections. UHS and UKIDSS would share one failure point.
 
-## Five unresolved products
+## Original follow-up candidates
 
 | Catalog | Best next check | Acceptance condition |
 |---|---|---|
@@ -125,7 +127,7 @@ done
 
 If LOWER is unsupported, list table names and filter locally. Repeat with exact projections, a known high-motion star at each survey epoch, an empty cone and a crowded field. Compare IDs as strings, positions, units, missing values and thresholds against saved reference rows. Check result limits and pagination before accepting a match.
 
-## Integration order
+## Original integration order
 
 1. Pair the query builder and decoder per catalog and provider. Several constructors branch on isVizierTAP() and ServiceHelper maps literal CSV headers. Switching only the URL risks incorrect parsing. Keep provider and release visible in results.
 2. In [ServiceHelper](src/main/java/astro/tool/box/util/ServiceHelper.java), preserve errors currently converted to an empty string. In [CatalogQueryService](src/main/java/astro/tool/box/service/CatalogQueryService.java), use bounded timeouts and retry an equivalent provider on transport failure, throttling or service errors. Respect Retry-After. A valid zero-row result is final. Report schema failures and truncated results explicitly.

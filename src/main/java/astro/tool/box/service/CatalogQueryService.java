@@ -15,6 +15,12 @@ public class CatalogQueryService {
 		if (catalogEntry instanceof DesCatalogEntry entry) {
 			return DesCatalogEntry.ASU.query(entry);
 		}
+		if (catalogEntry instanceof TessCatalogEntry entry) {
+			return TessCatalogEntry.ASU.query(entry);
+		}
+		if (catalogEntry instanceof GaiaWDCatalogEntry entry) {
+			return GaiaWDCatalogEntry.ASU.query(entry);
+		}
 		if (catalogEntry instanceof UkidssCatalogEntry entry) {
 			return queryUkidss(entry, false);
 		}

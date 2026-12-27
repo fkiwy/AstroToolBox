@@ -21,6 +21,29 @@ public class CatalogReleaseTest {
 		return new BufferedReader(new StringReader(text));
 	}
 
+	private static void checkTessAndGaiaWd() throws IOException {
+		var tic = new TessCatalogEntry();
+		var wd = new GaiaWDCatalogEntry();
+		assert tic.getCatalogQueryUrl().equals(TessCatalogEntry.ASU.url(tic));
+		assert wd.getCatalogQueryUrl().equals(GaiaWDCatalogEntry.ASU.url(wd));
+		assert TessCatalogEntry.ASU.table().equals("IV/38/tic");
+		assert GaiaWDCatalogEntry.ASU.table().equals("J/MNRAS/508/3877/maincat");
+
+		// RA is last in these samples to exercise name-based mapping with empty measurements.
+		String tess = Files.readString(Path.of("src/test/resources/tess-asu.tsv"));
+		var star = (TessCatalogEntry) TessCatalogEntry.ASU.parse(tic, csv(tess)).get(0).copy();
+		assert star.getSourceId().equals("667297953") && star.getRa() == 76.36746627997;
+		assert star.getTeff() == 0 && star.getPlx() == 0.4927;
+
+		String gaia = Files.readString(Path.of("src/test/resources/gaiawd-asu.tsv"));
+		var dwarf = (GaiaWDCatalogEntry) GaiaWDCatalogEntry.ASU.parse(wd, csv(gaia)).get(0).copy();
+		assert dwarf.getSourceId().equals("266077145295627520") && dwarf.getRa() == 76.37766883947;
+		assert dwarf.getPwd() == 0.991564;
+		assert field(dwarf, "WD id").equals("WDJ050530.62+524951.92");
+		assert Double.parseDouble(field(dwarf, "teff H (K)")) == 65545.58;
+		assert field(dwarf, "teff He (K)").isEmpty();
+	}
+
 	private static void checkDes() throws IOException {
 		var des = new DesCatalogEntry();
 		des.setRa(0.125);
@@ -100,6 +123,7 @@ public class CatalogReleaseTest {
 	public static void main(String[] args) throws IOException {
 		checkUkidss();
 		checkDes();
+		checkTessAndGaiaWd();
 		VhsCatalogEntry vhs = new VhsCatalogEntry();
 		vhs.setSearchRadius(72);
 		assert vhs.getCatalogQueryUrl().contains("database=VHSDR7&programmeID=110");
