@@ -256,7 +256,8 @@ public class SettingsTab implements Tab {
 
 	public static List<String> getSelectedCatalogs(Map<String, CatalogEntry> catalogInstances) {
 		String defaultCatalogs = catalogInstances.keySet().stream().collect(Collectors.joining(","));
-		String catalogs = USER_SETTINGS.getProperty(CATALOGS, defaultCatalogs);
+		String catalogs = USER_SETTINGS.getProperty(CATALOGS, defaultCatalogs)
+				.replace("Gaia DR2", "Gaia DR4").replace("VHS DR5", "VHS DR7");
 		return Arrays.asList(catalogs.split(","));
 	}
 
@@ -305,7 +306,7 @@ public class SettingsTab implements Tab {
 			globalSettings.add(new JLabel("TAP provider for AllWISE, CatWISE, ", SwingConstants.RIGHT));
 			globalSettings.add(new JLabel());
 
-			globalSettings.add(new JLabel("2MASS, Gaia, DES and VHS: ", SwingConstants.RIGHT));
+			globalSettings.add(new JLabel("2MASS, Gaia DR3 and DES: ", SwingConstants.RIGHT));
 
 			JPanel radioPanel = new JPanel(new GridLayout(1, 2));
 			globalSettings.add(radioPanel);

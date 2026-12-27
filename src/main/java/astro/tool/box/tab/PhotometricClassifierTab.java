@@ -92,7 +92,7 @@ public class PhotometricClassifierTab implements Tab {
 		catalogInstances = getCatalogInstances();
 
 		// Catalogs to be removed from the classification
-		catalogInstances.remove(GaiaDR2CatalogEntry.CATALOG_NAME);
+		catalogInstances.remove(GaiaDR4CatalogEntry.CATALOG_NAME);
 		catalogInstances.remove(GaiaWDCatalogEntry.CATALOG_NAME);
 		catalogInstances.remove(TessCatalogEntry.CATALOG_NAME);
 

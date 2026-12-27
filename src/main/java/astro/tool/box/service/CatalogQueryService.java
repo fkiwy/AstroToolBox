@@ -22,11 +22,14 @@ public class CatalogQueryService {
 			}
 			return catalogEntries;
 		}
-		if (catalogEntry instanceof UhsCatalogEntry entry) {
-			return entry.findCatalogEntries();
+		if (catalogEntry instanceof UhsCatalogEntry || catalogEntry instanceof VhsCatalogEntry) {
+			return RegionQueryService.query(catalogEntry);
 		}
 		if (catalogEntry instanceof MocaCatalogEntry entry) {
 			return entry.findCatalogEntries();
+		}
+		if (catalogEntry instanceof GaiaDR4CatalogEntry entry) {
+			return transformResponseToCatalogEntries(GaiaQueryService.fetch(entry.getCatalogQueryUrl()), entry);
 		}
 		return transformResponseToCatalogEntries(
 				readResponse(establishHttpConnection(catalogEntry.getCatalogQueryUrl()), catalogEntry.getCatalogName()),
@@ -44,7 +47,10 @@ public class CatalogQueryService {
 			}
 			return catalogEntries;
 		} else if (catalogEntry instanceof UhsCatalogEntry entry) {
-			return entry.filterCatalogEntries();
+			return RegionQueryService.query(entry).stream().filter(e -> e.getTotalProperMotion() >= entry.getTpm()).toList();
+		}
+		if (catalogEntry instanceof GaiaDR4CatalogEntry entry) {
+			return transformResponseToCatalogEntries(GaiaQueryService.fetch(entry.getMotionQueryUrl()), entry);
 		}
 		return transformResponseToCatalogEntries(
 				readResponse(establishHttpConnection(catalogEntry.getMotionQueryUrl()), catalogEntry.getCatalogName()),

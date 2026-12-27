@@ -6,25 +6,13 @@ import astro.tool.box.enumeration.Alignment;
 import astro.tool.box.enumeration.Band;
 import astro.tool.box.enumeration.Color;
 import astro.tool.box.enumeration.JColor;
-import astro.tool.box.util.ServiceHelper;
-import org.jsoup.Jsoup;
-import org.jsoup.nodes.Document;
-import org.jsoup.nodes.Element;
-import org.jsoup.select.Elements;
+import astro.tool.box.service.RegionQueryService;
 
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStreamReader;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.util.*;
 
 import static astro.tool.box.function.AstrometricFunctions.*;
 import static astro.tool.box.function.NumericFunctions.*;
-import static astro.tool.box.main.ToolboxHelper.showWarnDialog;
-import static astro.tool.box.main.ToolboxHelper.writeErrorLog;
 import static astro.tool.box.util.Comparators.*;
-import static astro.tool.box.util.ConversionFactors.ARCMIN_ARCSEC;
 import static astro.tool.box.util.ConversionFactors.DEG_ARCSEC;
 
 public class UhsCatalogEntry implements CatalogEntry, ProperMotionQuery, ProperMotionCatalog {
@@ -126,43 +114,6 @@ public class UhsCatalogEntry implements CatalogEntry, ProperMotionQuery, ProperM
 		h_ks_pnt = fixValue(toDouble(values[columns.get("hmkPnt")]));
 	}
 
-	private static String downloadHtmlFromUrl(String url) throws IOException {
-		StringBuilder content = new StringBuilder();
-		HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
-		connection.setConnectTimeout(10000);
-		connection.setReadTimeout(15000);
-		try (BufferedReader reader = new BufferedReader(new InputStreamReader(connection.getInputStream()))) {
-			String line;
-			while ((line = reader.readLine()) != null) {
-				content.append(line).append("\n");
-			}
-		} finally {
-			connection.disconnect();
-		}
-		return content.toString();
-	}
-
-	public static List<String[]> parseCsvData(String csvData) {
-		List<String[]> rows = new ArrayList<>();
-		String[] lines = csvData.split("\n");
-		boolean isHeader = true;
-		for (String line : lines) {
-			if (line.trim().isEmpty() || (!isHeader && line.trim().startsWith("#"))) {
-				continue;
-			}
-			if (isHeader) {
-				line = line.replaceFirst("#", "");
-				isHeader = false;
-			}
-			String[] rowValues = line.split(",");
-			for (int i = 0; i < rowValues.length; i++) {
-				rowValues[i] = rowValues[i].trim();
-			}
-			rows.add(rowValues);
-		}
-		return rows;
-	}
-
 	private double fixValue(double value) {
 		return value < -999999 ? 0 : value;
 	}
@@ -216,50 +167,13 @@ public class UhsCatalogEntry implements CatalogEntry, ProperMotionQuery, ProperM
 				getDoubleComparator(), false, true));
 	}
 
-	public List<CatalogEntry> findCatalogEntries() {
-		List<CatalogEntry> catalogEntries = new ArrayList();
-
-		try {
-			double radius = getSearchRadius() / ARCMIN_ARCSEC;
-			String url = "http://wsa.roe.ac.uk:8080/wsa/WSASQL?database=UHSDR3&programmeID=107&from=source&formaction=region&ra=%f&dec=%f&sys=J&radius=%f&xSize=&ySize=&format=CSV&compress=NONE&select=default";
-			String paramUrl = url.formatted(getRa(), getDec(), radius);
-			String htmlContent = downloadHtmlFromUrl(paramUrl);
-
-			Document doc = Jsoup.parse(htmlContent);
-			Elements links = doc.select("a[href]");
-			for (Element link : links) {
-				String href = link.attr("href");
-				if (href.endsWith(".csv")) {
-					String result = downloadHtmlFromUrl(href);
-					List<String[]> csvRows = parseCsvData(result);
-					if (!csvRows.isEmpty()) {
-						String[] headers = csvRows.get(0);
-						Map<String, Integer> headerRow = new HashMap<>();
-						for (int i = 0; i < headers.length; i++) {
-							headerRow.put(headers[i], i);
-						}
-						for (int i = 1; i < csvRows.size(); i++) {
-							catalogEntries.add(new UhsCatalogEntry(headerRow, csvRows.get(i)));
-						}
-						break;
-					}
-				}
-			}
-		} catch (IOException e) {
-			writeErrorLog(e);
-			showWarnDialog(null, ServiceHelper.SERVICE_NOT_AVAILABLE.formatted(CATALOG_NAME));
-		}
-
-		return catalogEntries;
-	}
-
-	public List<CatalogEntry> filterCatalogEntries() {
-		return findCatalogEntries().stream().filter(e -> e.getTotalProperMotion() >= tpm).toList();
+	public double getTpm() {
+		return tpm;
 	}
 
 	@Override
 	public String getMotionQueryUrl() {
-		return null;
+		return RegionQueryService.UHS.url(this);
 	}
 
 	@Override
@@ -303,7 +217,7 @@ public class UhsCatalogEntry implements CatalogEntry, ProperMotionQuery, ProperM
 
 	@Override
 	public String getCatalogQueryUrl() {
-		return null;
+		return RegionQueryService.UHS.url(this);
 	}
 
 	@Override

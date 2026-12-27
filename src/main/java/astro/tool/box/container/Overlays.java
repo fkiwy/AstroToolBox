@@ -9,7 +9,7 @@ public class Overlays {
 	private boolean allwise;
 	private boolean catwise;
 	private boolean unwise;
-	private boolean gaiadr2;
+	private boolean gaiadr4;
 	private boolean gaiadr3;
 	private boolean noirlab;
 	private boolean panstar;
@@ -24,7 +24,7 @@ public class Overlays {
 	private boolean gaiawd;
 	private boolean moca;
 	private boolean sso;
-	private boolean pmgaiadr2;
+	private boolean pmgaiadr4;
 	private boolean pmgaiadr3;
 	private boolean pmnoirlab;
 	private boolean pmcatwise;
@@ -49,8 +49,8 @@ public class Overlays {
 		if (unwise) {
 			overlays.append(ID.UNWISE).append(",");
 		}
-		if (gaiadr2) {
-			overlays.append(ID.GAIADR2).append(",");
+		if (gaiadr4) {
+			overlays.append(ID.GAIADR4).append(",");
 		}
 		if (gaiadr3) {
 			overlays.append(ID.GAIADR3).append(",");
@@ -94,8 +94,8 @@ public class Overlays {
 		if (sso) {
 			overlays.append(ID.SSO).append(",");
 		}
-		if (pmgaiadr2) {
-			overlays.append(ID.PM_GAIA_DR2).append(",");
+		if (pmgaiadr4) {
+			overlays.append(ID.PM_GAIA_DR4).append(",");
 		}
 		if (pmgaiadr3) {
 			overlays.append(ID.PM_GAIA_DR3).append(",");
@@ -144,8 +144,8 @@ public class Overlays {
 		if (overlays.contains(ID.UNWISE.name())) {
 			unwise = true;
 		}
-		if (overlays.contains(ID.GAIADR2.name())) {
-			gaiadr2 = true;
+		if (overlays.contains(ID.GAIADR4.name()) || overlays.contains("GAIADR2")) {
+			gaiadr4 = true;
 		}
 		if (overlays.contains(ID.GAIADR3.name())) {
 			gaiadr3 = true;
@@ -189,8 +189,8 @@ public class Overlays {
 		if (overlays.contains(ID.SSO.name())) {
 			sso = true;
 		}
-		if (overlays.contains(ID.PM_GAIA_DR2.name())) {
-			pmgaiadr2 = true;
+		if (overlays.contains(ID.PM_GAIA_DR4.name()) || overlays.contains("PM_GAIA_DR2")) {
+			pmgaiadr4 = true;
 		}
 		if (overlays.contains(ID.PM_GAIA_DR3.name())) {
 			pmgaiadr3 = true;
@@ -253,12 +253,12 @@ public class Overlays {
 		this.unwise = unwise;
 	}
 
-	public boolean isGaiadr2() {
-		return gaiadr2;
+	public boolean isGaiadr4() {
+		return gaiadr4;
 	}
 
-	public void setGaiadr2(boolean gaiadr2) {
-		this.gaiadr2 = gaiadr2;
+	public void setGaiadr4(boolean gaiadr4) {
+		this.gaiadr4 = gaiadr4;
 	}
 
 	public boolean isGaiadr3() {
@@ -373,12 +373,12 @@ public class Overlays {
 		this.sso = sso;
 	}
 
-	public boolean isPmgaiadr2() {
-		return pmgaiadr2;
+	public boolean isPmgaiadr4() {
+		return pmgaiadr4;
 	}
 
-	public void setPmgaiadr2(boolean pmgaiadr2) {
-		this.pmgaiadr2 = pmgaiadr2;
+	public void setPmgaiadr4(boolean pmgaiadr4) {
+		this.pmgaiadr4 = pmgaiadr4;
 	}
 
 	public boolean isPmgaiadr3() {
@@ -454,8 +454,8 @@ public class Overlays {
 	}
 
 	enum ID {
-		SIMBAD, ALLWISE, CATWISE, UNWISE, GAIADR2, GAIADR3, NOIRLAB, PANSTARRS, SDSS, SPECTRA, VHS, UHS, UKIDSS,
-		TWOMASS, TESS, DES, GAIAWD, MOCA, SSO, PM_GAIA_DR2, PM_GAIA_DR3, PM_NOIRLAB, PM_CATWISE, PM_UKIDSS, PM_UHS,
+		SIMBAD, ALLWISE, CATWISE, UNWISE, GAIADR4, GAIADR3, NOIRLAB, PANSTARRS, SDSS, SPECTRA, VHS, UHS, UKIDSS,
+		TWOMASS, TESS, DES, GAIAWD, MOCA, SSO, PM_GAIA_DR4, PM_GAIA_DR3, PM_NOIRLAB, PM_CATWISE, PM_UKIDSS, PM_UHS,
 		GHOSTS, LATENTS, HALOS, SPIKES
 	}
 

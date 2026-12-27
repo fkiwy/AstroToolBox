@@ -62,6 +62,10 @@ public class ServiceHelper {
 	}
 
 	public static HttpURLConnection establishHttpConnection(String url) throws IOException {
+		return openConnection(url, true);
+	}
+
+	public static HttpURLConnection openConnection(String url, boolean probeProxy) throws IOException {
 		Proxy webProxy = null;
 		boolean useProxy = Boolean.parseBoolean(getUserSetting(USE_PROXY));
 		if (useProxy) {
@@ -74,7 +78,7 @@ public class ServiceHelper {
 		HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection(webProxy == null ? Proxy.NO_PROXY : webProxy);
 		configureHttpConnection(connection);
 		try {
-			if (webProxy != null && connection.getResponseCode() == HttpURLConnection.HTTP_INTERNAL_ERROR) {
+			if (probeProxy && webProxy != null && connection.getResponseCode() == HttpURLConnection.HTTP_INTERNAL_ERROR) {
 				// Some legacy endpoints can return 500 via a configured HTTP proxy even though
 				// the same URL is accessible directly without the proxy.
 				connection.disconnect();

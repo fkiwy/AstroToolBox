@@ -120,7 +120,7 @@ public class ToolboxHelper {
 		catalogInstances.put(catWiseCatalogEntry.getCatalogName(), catWiseCatalogEntry);
 		UnWiseCatalogEntry unWiseCatalogEntry = new UnWiseCatalogEntry();
 		catalogInstances.put(unWiseCatalogEntry.getCatalogName(), unWiseCatalogEntry);
-		GaiaDR2CatalogEntry gaiaCatalogEntry = new GaiaDR2CatalogEntry();
+		GaiaDR4CatalogEntry gaiaCatalogEntry = new GaiaDR4CatalogEntry();
 		catalogInstances.put(gaiaCatalogEntry.getCatalogName(), gaiaCatalogEntry);
 		GaiaDR3CatalogEntry gaiaDR3CatalogEntry = new GaiaDR3CatalogEntry();
 		catalogInstances.put(gaiaDR3CatalogEntry.getCatalogName(), gaiaDR3CatalogEntry);

@@ -111,11 +111,11 @@ public class ImageViewerTab implements Tab {
 	// Reference epochs:
 	// AllWISE: 2010.559
 	// CatWISE2020: 2015.405 -> CatWISE2020 - AllWISE = 4.846
-	// Gaia DR2: 2015.5 -> Gaia DR2 - AllWISE = 4.941
+	// Gaia DR4: 2017.5 -> Gaia DR4 - AllWISE = 6.941
 	// Gaia DR3: 2016.0 -> Gaia DR3 - AllWISE = 5.441
 	public static final double ALLWISE_REFERENCE_EPOCH = 2010.559;
 	public static final double CATWISE_ALLWISE_EPOCH_DIFF = 4.846;
-	public static final double GAIADR2_ALLWISE_EPOCH_DIFF = 4.941;
+	public static final double GAIADR4_ALLWISE_EPOCH_DIFF = 6.941;
 	public static final double GAIADR3_ALLWISE_EPOCH_DIFF = 5.441;
 
 	private final JFrame baseFrame;
@@ -927,7 +927,7 @@ public class ImageViewerTab implements Tab {
 			overlayPanel = new JPanel(new GridLayout(1, 2));
 			overlaysControlPanel.add(overlayPanel);
 
-			gaiaOverlay = new JCheckBox("Gaia DR2", overlays.isGaiadr2());
+			gaiaOverlay = new JCheckBox("Gaia DR4", overlays.isGaiadr4());
 			gaiaOverlay.setForeground(Color.CYAN.darker());
 			gaiaOverlay.addActionListener((ActionEvent evt) -> {
 				processImages();
@@ -978,7 +978,7 @@ public class ImageViewerTab implements Tab {
 			overlayPanel = new JPanel(new GridLayout(1, 2));
 			overlaysControlPanel.add(overlayPanel);
 
-			vhsOverlay = new JCheckBox(html("<u>V</u>HS DR5"), overlays.isVhs());
+			vhsOverlay = new JCheckBox(html("<u>V</u>HS DR7"), overlays.isVhs());
 			vhsOverlay.setForeground(JColor.PINK.val);
 			vhsOverlay.addActionListener((ActionEvent evt) -> {
 				processImages();
@@ -1100,7 +1100,7 @@ public class ImageViewerTab implements Tab {
 			JPanel properMotionPanel = new JPanel(new GridLayout(1, 2));
 			overlaysControlPanel.add(properMotionPanel);
 
-			gaiaProperMotion = new JCheckBox("Gaia DR2", overlays.isPmgaiadr2());
+			gaiaProperMotion = new JCheckBox("Gaia DR4", overlays.isPmgaiadr4());
 			gaiaProperMotion.setForeground(Color.CYAN.darker());
 			gaiaProperMotion.addActionListener((ActionEvent evt) -> {
 				processImages();
@@ -1219,7 +1219,7 @@ public class ImageViewerTab implements Tab {
 				overlays.setAllwise(allWiseOverlay.isSelected());
 				overlays.setCatwise(catWiseOverlay.isSelected());
 				overlays.setUnwise(unWiseOverlay.isSelected());
-				overlays.setGaiadr2(gaiaOverlay.isSelected());
+				overlays.setGaiadr4(gaiaOverlay.isSelected());
 				overlays.setGaiadr3(gaiaDR3Overlay.isSelected());
 				overlays.setNoirlab(noirlabOverlay.isSelected());
 				overlays.setPanstar(panStarrsOverlay.isSelected());
@@ -1234,7 +1234,7 @@ public class ImageViewerTab implements Tab {
 				overlays.setGaiawd(gaiaWDOverlay.isSelected());
 				overlays.setMoca(mocaOverlay.isSelected());
 				overlays.setSso(ssoOverlay.isSelected());
-				overlays.setPmgaiadr2(gaiaProperMotion.isSelected());
+				overlays.setPmgaiadr4(gaiaProperMotion.isSelected());
 				overlays.setPmgaiadr3(gaiaDR3ProperMotion.isSelected());
 				overlays.setPmnoirlab(noirlabProperMotion.isSelected());
 				overlays.setPmcatwise(catWiseProperMotion.isSelected());
@@ -3401,7 +3401,7 @@ public class ImageViewerTab implements Tab {
 			if (gaiaEntries == null) {
 				gaiaEntries = Collections.emptyList();
 				CompletableFuture.supplyAsync(() -> {
-					gaiaEntries = fetchCatalogEntries(new GaiaDR2CatalogEntry());
+					gaiaEntries = fetchCatalogEntries(new GaiaDR4CatalogEntry());
 					processImages();
 					return null;
 				});
@@ -3599,7 +3599,7 @@ public class ImageViewerTab implements Tab {
 			if (gaiaTpmEntries == null) {
 				gaiaTpmEntries = Collections.emptyList();
 				CompletableFuture.supplyAsync(() -> {
-					gaiaTpmEntries = fetchTpmCatalogEntries(new GaiaDR2CatalogEntry());
+					gaiaTpmEntries = fetchTpmCatalogEntries(new GaiaDR4CatalogEntry());
 					processImages();
 					return null;
 				});
@@ -5793,8 +5793,8 @@ public class ImageViewerTab implements Tab {
 			double pmDec = catalogEntry.getPmdec();
 
 			double numberOfYears = 0;
-			if (catalogEntry instanceof GaiaDR2CatalogEntry) {
-				numberOfYears = GAIADR2_ALLWISE_EPOCH_DIFF;
+			if (catalogEntry instanceof GaiaDR4CatalogEntry) {
+				numberOfYears = GAIADR4_ALLWISE_EPOCH_DIFF;
 			}
 			if (catalogEntry instanceof GaiaDR3CatalogEntry) {
 				numberOfYears = GAIADR3_ALLWISE_EPOCH_DIFF;

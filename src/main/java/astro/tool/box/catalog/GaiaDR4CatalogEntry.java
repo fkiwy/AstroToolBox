@@ -17,14 +17,13 @@ import static astro.tool.box.function.PhotometricFunctions.calculateAbsoluteMagn
 import static astro.tool.box.function.PhotometricFunctions.calculateAbsoluteMagnitudeFromParallaxError;
 import static astro.tool.box.util.Comparators.getDoubleComparator;
 import static astro.tool.box.util.Comparators.getLongComparator;
-import static astro.tool.box.util.Constants.NOIRLAB_TAP_URL;
-import static astro.tool.box.util.Constants.VIZIER_TAP_URL;
+import static astro.tool.box.util.Constants.ESA_GAIA_TAP_URL;
 import static astro.tool.box.util.ConversionFactors.DEG_ARCSEC;
 import static astro.tool.box.util.MiscUtils.*;
 
-public class GaiaDR2CatalogEntry implements CatalogEntry, ProperMotionQuery, ProperMotionCatalog, WhiteDwarf, GaiaCmd {
+public class GaiaDR4CatalogEntry implements CatalogEntry, ProperMotionQuery, ProperMotionCatalog, WhiteDwarf, GaiaCmd {
 
-	public static final String CATALOG_NAME = "Gaia DR2";
+	public static final String CATALOG_NAME = "Gaia DR4";
 	private final List<CatalogElement> catalogElements = new ArrayList<>();
 	// Unique source identifier (unique within a particular Data Release)
 	private long sourceId;
@@ -68,10 +67,6 @@ public class GaiaDR2CatalogEntry implements CatalogEntry, ProperMotionQuery, Pro
 	private double radvel_err;
 	// Stellar effective temperature
 	private double teff;
-	// Stellar radius
-	private double radsun;
-	// Stellar luminosity
-	private double lumsun;
 	// Right ascension used for distance calculation
 	private double targetRa;
 	// Declination used for distance calculation
@@ -90,64 +85,45 @@ public class GaiaDR2CatalogEntry implements CatalogEntry, ProperMotionQuery, Pro
 
 	private String[] values;
 
-	public GaiaDR2CatalogEntry() {
+	public GaiaDR4CatalogEntry() {
 	}
 
-	public GaiaDR2CatalogEntry(Map<String, Integer> columns, String[] values) {
+	public GaiaDR4CatalogEntry(Map<String, Integer> columns, String[] values) {
 		this.columns = columns;
 		this.values = values;
-		if (isVizierTAP()) {
-			sourceId = toLong(values[columns.get("source_id")]);
-			ra = toDouble(values[columns.get("ra")]);
-			dec = toDouble(values[columns.get("dec")]);
-			plx = toDouble(values[columns.get("parallax")]);
-			plx_err = toDouble(values[columns.get("parallax_error")]);
-			pmra = toDouble(values[columns.get("pmra")]);
-			pmra_err = toDouble(values[columns.get("pmra_error")]);
-			pmdec = toDouble(values[columns.get("pmdec")]);
-			pmdec_err = toDouble(values[columns.get("pmdec_error")]);
-			Gmag = toDouble(values[columns.get("phot_g_mean_mag")]);
-			BPmag = toDouble(values[columns.get("phot_bp_mean_mag")]);
-			RPmag = toDouble(values[columns.get("phot_rp_mean_mag")]);
-			G_err = toDouble(values[columns.get("phot_g_mean_mag_error")]);
-			BP_err = toDouble(values[columns.get("phot_bp_mean_mag_error")]);
-			RP_err = toDouble(values[columns.get("phot_rp_mean_mag_error")]);
-			BP_RP = toDouble(values[columns.get("bp_rp")]);
-			BP_G = toDouble(values[columns.get("bp_g")]);
-			G_RP = toDouble(values[columns.get("g_rp")]);
-			radvel = toDouble(values[columns.get("radial_velocity")]);
-			radvel_err = toDouble(values[columns.get("radial_velocity_error")]);
-			teff = toDouble(values[columns.get("teff_val")]);
-			radsun = toDouble(values[columns.get("radius_val")]);
-			lumsun = toDouble(values[columns.get("lum_val")]);
-		} else {
-			replaceNanValuesByZero(values);
-			sourceId = toLong(values[columns.get("source_id")]);
-			ra = toDouble(values[columns.get("ra")]);
-			dec = toDouble(values[columns.get("dec")]);
-			plx = toDouble(values[columns.get("parallax")]);
-			plx_err = toDouble(values[columns.get("parallax_error")]);
-			pmra = toDouble(values[columns.get("pmra")]);
-			pmra_err = toDouble(values[columns.get("pmra_error")]);
-			pmdec = toDouble(values[columns.get("pmdec")]);
-			pmdec_err = toDouble(values[columns.get("pmdec_error")]);
-			Gmag = toDouble(values[columns.get("phot_g_mean_mag")]);
-			BPmag = toDouble(values[columns.get("phot_bp_mean_mag")]);
-			RPmag = toDouble(values[columns.get("phot_rp_mean_mag")]);
-			BP_RP = toDouble(values[columns.get("bp_rp")]);
-			BP_G = toDouble(values[columns.get("bp_g")]);
-			G_RP = toDouble(values[columns.get("g_rp")]);
-			radvel = toDouble(values[columns.get("radial_velocity")]);
-			radvel_err = toDouble(values[columns.get("radial_velocity_error")]);
-			teff = toDouble(values[columns.get("teff_val")]);
-			radsun = toDouble(values[columns.get("radius_val")]);
-			lumsun = toDouble(values[columns.get("lum_val")]);
-		}
+		replaceNanValuesByZero(values);
+		sourceId = toLong(values[columns.get("source_id")]);
+		ra = toDouble(values[columns.get("ra")]);
+		dec = toDouble(values[columns.get("dec")]);
+		plx = toDouble(values[columns.get("parallax")]);
+		plx_err = toDouble(values[columns.get("parallax_error")]);
+		pmra = toDouble(values[columns.get("pmra")]);
+		pmra_err = toDouble(values[columns.get("pmra_error")]);
+		pmdec = toDouble(values[columns.get("pmdec")]);
+		pmdec_err = toDouble(values[columns.get("pmdec_error")]);
+		Gmag = toDouble(values[columns.get("phot_g_mean_mag")]);
+		BPmag = toDouble(values[columns.get("phot_bp_mean_mag")]);
+		RPmag = toDouble(values[columns.get("phot_rp_mean_mag")]);
+		BP_RP = toDouble(values[columns.get("bp_rp")]);
+		BP_G = BPmag == 0 || Gmag == 0 ? 0 : BPmag - Gmag;
+		G_RP = Gmag == 0 || RPmag == 0 ? 0 : Gmag - RPmag;
+		G_err = magnitudeError("g");
+		BP_err = magnitudeError("bp");
+		RP_err = magnitudeError("rp");
+		radvel = toDouble(values[columns.get("radial_velocity")]);
+		radvel_err = toDouble(values[columns.get("radial_velocity_error")]);
+		teff = toDouble(values[columns.get("teff")]);
+	}
+
+	// First-order propagation of the reported mean flux uncertainty.
+	private double magnitudeError(String band) {
+		double snr = toDouble(values[columns.get("phot_" + band + "_mean_flux_over_error")]);
+		return snr > 0 ? 2.5 / Math.log(10) / snr : 0;
 	}
 
 	@Override
 	public CatalogEntry copy() {
-		return new GaiaDR2CatalogEntry(columns, values);
+		return new GaiaDR4CatalogEntry(columns, values);
 	}
 
 	@Override
@@ -191,10 +167,6 @@ public class GaiaDR2CatalogEntry implements CatalogEntry, ProperMotionQuery, Pro
 				new CatalogElement("rad vel err", roundTo3DecNZ(radvel_err), Alignment.RIGHT, getDoubleComparator()));
 		catalogElements
 				.add(new CatalogElement("teff (K)", roundTo2DecNZ(teff), Alignment.RIGHT, getDoubleComparator(), true));
-		catalogElements.add(
-				new CatalogElement("radius (Rsun)", roundTo2DecNZ(radsun), Alignment.RIGHT, getDoubleComparator()));
-		catalogElements.add(
-				new CatalogElement("luminosity (Lsun)", roundTo3DecNZ(lumsun), Alignment.RIGHT, getDoubleComparator()));
 		catalogElements.add(new CatalogElement("dist (1/plx)", roundTo3DecNZ(getParallacticDistance()), Alignment.RIGHT,
 				getDoubleComparator(), false, true));
 		catalogElements.add(new CatalogElement("Absolute G (mag)", roundTo3DecNZ(getAbsoluteGmag()), Alignment.RIGHT,
@@ -222,13 +194,13 @@ public class GaiaDR2CatalogEntry implements CatalogEntry, ProperMotionQuery, Pro
 		if ((obj == null) || (getClass() != obj.getClass())) {
 			return false;
 		}
-		final GaiaDR2CatalogEntry other = (GaiaDR2CatalogEntry) obj;
+		final GaiaDR4CatalogEntry other = (GaiaDR4CatalogEntry) obj;
 		return this.sourceId == other.sourceId;
 	}
 
 	@Override
 	public CatalogEntry getInstance(Map<String, Integer> columns, String[] values) {
-		return new GaiaDR2CatalogEntry(columns, values);
+		return new GaiaDR4CatalogEntry(columns, values);
 	}
 
 	@Override
@@ -243,20 +215,12 @@ public class GaiaDR2CatalogEntry implements CatalogEntry, ProperMotionQuery, Pro
 
 	@Override
 	public String getCatalogQueryUrl() {
-		if (isVizierTAP()) {
-			return VIZIER_TAP_URL + encodeQuery(createCatalogQuery());
-		} else {
-			return NOIRLAB_TAP_URL + encodeQuery(createAltCatalogQuery());
-		}
+		return ESA_GAIA_TAP_URL + encodeQuery(createCatalogQuery());
 	}
 
 	@Override
 	public String getMotionQueryUrl() {
-		if (isVizierTAP()) {
-			return VIZIER_TAP_URL + encodeQuery(createProperMotionQuery());
-		} else {
-			return NOIRLAB_TAP_URL + encodeQuery(createAltProperMotionQuery());
-		}
+		return ESA_GAIA_TAP_URL + encodeQuery(createProperMotionQuery());
 	}
 
 	private String createCatalogQuery() {
@@ -273,18 +237,14 @@ public class GaiaDR2CatalogEntry implements CatalogEntry, ProperMotionQuery, Pro
 		addRow(query, "       phot_g_mean_mag,");
 		addRow(query, "       phot_bp_mean_mag,");
 		addRow(query, "       phot_rp_mean_mag,");
-		addRow(query, "       phot_g_mean_mag_error,");
-		addRow(query, "       phot_bp_mean_mag_error,");
-		addRow(query, "       phot_rp_mean_mag_error,");
+		addRow(query, "       phot_g_mean_flux_over_error,");
+		addRow(query, "       phot_bp_mean_flux_over_error,");
+		addRow(query, "       phot_rp_mean_flux_over_error,");
 		addRow(query, "       bp_rp,");
-		addRow(query, "       bp_g,");
-		addRow(query, "       g_rp,");
 		addRow(query, "       radial_velocity,");
 		addRow(query, "       radial_velocity_error,");
-		addRow(query, "       teff_val,");
-		addRow(query, "       radius_val,");
-		addRow(query, "       lum_val");
-		addRow(query, "FROM   \"I/345/gaia2\"");
+		addRow(query, "       teff");
+		addRow(query, "FROM   gaiadr4.gaia_source");
 		addRow(query, "WHERE  1=CONTAINS(POINT('ICRS', ra, dec), CIRCLE('ICRS', " + ra + ", " + dec + ", "
 				+ searchRadius / DEG_ARCSEC + "))");
 		return query.toString();
@@ -293,42 +253,6 @@ public class GaiaDR2CatalogEntry implements CatalogEntry, ProperMotionQuery, Pro
 	private String createProperMotionQuery() {
 		StringBuilder query = new StringBuilder();
 		addRow(query, createCatalogQuery());
-		addRow(query, "AND    SQRT(pmra * pmra + pmdec * pmdec) >= " + tpm);
-		return query.toString();
-	}
-
-	private String createAltCatalogQuery() {
-		StringBuilder query = new StringBuilder();
-		addRow(query, "SELECT source_id,");
-		addRow(query, "       ra,");
-		addRow(query, "       dec,");
-		addRow(query, "       parallax,");
-		addRow(query, "       parallax_error,");
-		addRow(query, "       pmra,");
-		addRow(query, "       pmra_error,");
-		addRow(query, "       pmdec,");
-		addRow(query, "       pmdec_error,");
-		addRow(query, "       phot_g_mean_mag,");
-		addRow(query, "       phot_bp_mean_mag,");
-		addRow(query, "       phot_rp_mean_mag,");
-		addRow(query, "       bp_rp,");
-		addRow(query, "       bp_g,");
-		addRow(query, "       g_rp,");
-		addRow(query, "       radial_velocity,");
-		addRow(query, "       radial_velocity_error,");
-		addRow(query, "       teff_val,");
-		addRow(query, "       radius_val,");
-		addRow(query, "       lum_val");
-		addRow(query, "FROM   gaia_dr2.gaia_source");
-		addRow(query,
-				"WHERE  't'=q3c_radial_query(ra, dec, " + ra + ", " + dec + ", " + searchRadius / DEG_ARCSEC + ")");
-		return query.toString();
-	}
-
-	private String createAltProperMotionQuery() {
-		StringBuilder query = new StringBuilder();
-		addRow(query, createAltCatalogQuery());
-		addRow(query, "AND    pmra <> 'NaN' AND pmdec <> 'NaN'");
 		addRow(query, "AND    SQRT(pmra * pmra + pmdec * pmdec) >= " + tpm);
 		return query.toString();
 	}
@@ -346,8 +270,8 @@ public class GaiaDR2CatalogEntry implements CatalogEntry, ProperMotionQuery, Pro
 				+ roundTo3Dec(Gmag) + "," + roundTo3Dec(G_err) + "," + roundTo3Dec(BPmag) + "," + roundTo3Dec(BP_err)
 				+ "," + roundTo3Dec(RPmag) + "," + roundTo3Dec(RP_err) + "," + roundTo3Dec(BP_RP) + ","
 				+ roundTo3Dec(BP_G) + "," + roundTo3Dec(G_RP) + "," + roundTo3Dec(radvel) + ","
-				+ roundTo3Dec(radvel_err) + "," + roundTo2Dec(teff) + "," + roundTo2Dec(radsun) + ","
-				+ roundTo3Dec(lumsun) + "," + roundTo3Dec(getParallacticDistance()) + ","
+				+ roundTo3Dec(radvel_err) + "," + roundTo2Dec(teff) + ","
+				+ roundTo3Dec(getParallacticDistance()) + ","
 				+ roundTo3Dec(getAbsoluteGmag()) + "," + roundTo3Dec(getTotalProperMotion()) + ","
 				+ roundTo3Dec(getTangentialVelocity()) + "," + roundTo3Dec(getTotalVelocity());
 		return columnValues.split(",", -1);
@@ -378,8 +302,6 @@ public class GaiaDR2CatalogEntry implements CatalogEntry, ProperMotionQuery, Pro
 				rad vel (km/s),\
 				rad vel err,\
 				teff (K),\
-				radius (Rsun),\
-				luminosity (Lsun),\
 				dist (1/plx),\
 				Absolute G (mag),\
 				tpm (mas/yr),\

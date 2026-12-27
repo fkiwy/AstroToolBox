@@ -774,7 +774,7 @@ public class ImageSeriesTab implements Tab {
 			case AllWiseCatalogEntry.CATALOG_NAME -> imageViewerTab.getAllWiseOverlay().setSelected(true);
 			case CatWiseCatalogEntry.CATALOG_NAME -> imageViewerTab.getCatWiseOverlay().setSelected(true);
 			case UnWiseCatalogEntry.CATALOG_NAME -> imageViewerTab.getUnWiseOverlay().setSelected(true);
-			case GaiaDR2CatalogEntry.CATALOG_NAME -> imageViewerTab.getGaiaOverlay().setSelected(true);
+			case GaiaDR4CatalogEntry.CATALOG_NAME -> imageViewerTab.getGaiaOverlay().setSelected(true);
 			case GaiaDR3CatalogEntry.CATALOG_NAME -> imageViewerTab.getGaiaDR3Overlay().setSelected(true);
 			case NoirlabCatalogEntry.CATALOG_NAME -> imageViewerTab.getNoirlabOverlay().setSelected(true);
 			case PanStarrsCatalogEntry.CATALOG_NAME -> imageViewerTab.getPanStarrsOverlay().setSelected(true);
