@@ -2,13 +2,17 @@
 
 Scope covers the 16 entries registered in [ToolboxHelper](src/main/java/astro/tool/box/main/ToolboxHelper.java) at dddde6a2 and the additional [catalog classes](src/main/java/astro/tool/box/catalog). The counts below assume both VizieR and NOIRLab are unavailable.
 
+## DES DR2
+
+DES queries the [Harvard VizieR mirror](https://vizier.cfa.harvard.edu/viz-bin/asu-tsv) through ASU independently of the TAP preference. It still relies on the mirror's copy of VizieR II/371/des_dr2. The reusable AsuQueryService takes one table and a list of output columns, sends the radius in arcseconds and reads tab-separated results. DES requests the five grizY classifiers, flags, uncorrected AUTO magnitudes and errors, plus the coadd ID and equatorial and Galactic coordinates.
+
 ## UKIDSS DR11
 
 UKIDSS now shares the [WFCAM Science Archive](http://wsa.roe.ac.uk/) region search and CSV download path with UHS. Coordinate searches query UKIDSSDR11PLUS for LAS (101), GPS (102), GCS (103), DXS (104) and UDS (105). The radius is converted from arcseconds to arcminutes. Proper-motion searches query only LAS, GCS and GPS and apply the inclusive threshold locally after excluding missing components. A WSA outage affects both UKIDSS and UHS.
 
 ## IRSA catalog replacements
 
-All four catalogs now use [IRSA TAP](https://irsa.ipac.caltech.edu/TAP) independently of the VizieR/Other preference. That setting still controls Gaia DR3 and DES. The IRSA TAP read timeout is 60 seconds.
+All four catalogs now use [IRSA TAP](https://irsa.ipac.caltech.edu/TAP) independently of the VizieR/Other preference. That setting now controls Gaia DR3 only. The IRSA TAP read timeout is 60 seconds.
 
 | Catalog | IRSA table | Mapping |
 |---|---|---|
@@ -80,7 +84,6 @@ For a second Gaia host, test [AIP](https://gaia.aip.de/tap) for each release ind
 | Catalog | Best next check | Acceptance condition |
 |---|---|---|
 | unWISE DR1 | Use `unwise_2019` at IRSA and compare with the [unWISE catalog](https://catalog.unwise.me/). | Match unwise_objid, per-band quality fractions and both flag families. Reproduce Data Lab's Vega magnitudes and W1−W2 from documented flux units if needed. Reject nonpositive flux for logarithms. |
-| DES DR2 | Check [DES public release](https://des.ncsa.illinois.edu/releases/dr2) for the DR2 main table through public SQL or indexed tile files. | Require matching object IDs, grizY photometry, errors, flags and morphology. A cutout service alone cannot supply these. |
 | VHS DR5 | [VSA](http://vsa.roe.ac.uk/) published VHSDR5. [ESO TAP](https://archive.eso.org/tap_cat) returned all required fields. | Compare source IDs, band coverage, aperture magnitudes and classification before treating releases as interchangeable. |
 | Gaia EDR3 WD | Check the [Gentile Fusillo et al. release](https://doi.org/10.1093/mnras/stab2672) for a downloadable main table matching J/MNRAS/508/3877/maincat. Index locally by sky position if distribution terms permit. | Preserve white-dwarf probabilities and H/He model fits with uncertainties. Gaia source tables alone lack these derived data. |
 

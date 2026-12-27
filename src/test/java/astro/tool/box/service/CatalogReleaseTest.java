@@ -21,6 +21,43 @@ public class CatalogReleaseTest {
 		return new BufferedReader(new StringReader(text));
 	}
 
+	private static void checkDes() throws IOException {
+		var des = new DesCatalogEntry();
+		des.setRa(0.125);
+		des.setDec(-1.82);
+		des.setSearchRadius(10);
+		String url = URLDecoder.decode(des.getCatalogQueryUrl(), StandardCharsets.UTF_8);
+		assert url.startsWith("https://vizier.cfa.harvard.edu/viz-bin/asu-tsv?-source=II/371/des_dr2&");
+		assert url.contains("&-c=0.125 -1.82&-c.rs=10.0");
+		var asu = DesCatalogEntry.ASU;
+		String tsv = Files.readString(Path.of("src/test/resources/des-asu.tsv"));
+		var rows = asu.parse(des, csv(tsv));
+		assert rows.size() == 3;
+		var star = (DesCatalogEntry) rows.get(2).copy();
+		star.loadCatalogElements();
+		assert star.getCatalogElements().size() == star.getColumnTitles().length;
+		assert star.getColumnValues().length == star.getColumnTitles().length;
+		assert star.getSourceId().equals("1031852465");
+		assert field(star, "i Galaxy-Star (0-1)").equals("0.21");
+		assert field(star, "Y Galaxy-Star (0-1)").equals("0.44");
+		assert field(star, "g (mag)").equals("24.293");
+		assert field(star, "Y cautionary flag").equals("3");
+		var missing = (DesCatalogEntry) asu.parse(des, csv(tsv.replace("24.2934", "       ")
+				.replace("95.039825000", "195.039825000"))).get(2);
+		assert missing.getGlon() == 195.039825 && missing.get_g_r() == 0;
+		assert asu.parse(des, csv("#RESOURCE=\n#Name:\n#Title:\n")).isEmpty();
+		assert asu.parse(des, csv(tsv.substring(0, tsv.indexOf("CoadID\tRA_ICRS")))).isEmpty();
+		for (String bad : List.of("<html>Unavailable</html>", "#INFO\tError=Failed\n#RESOURCE=", tsv + "1\t2\n",
+				tsv.replace("S/Gi", "bad"))) {
+			try {
+				asu.parse(des, csv(bad));
+				throw new AssertionError("Invalid ASU result accepted");
+			} catch (IOException expected) {
+				assert expected.getMessage().contains("II/371/des_dr2");
+			}
+		}
+	}
+
 	private static void checkUkidss() throws IOException {
 		var programmes = new ArrayList<Integer>();
 		var service = new CatalogQueryService() {
@@ -62,6 +99,7 @@ public class CatalogReleaseTest {
 
 	public static void main(String[] args) throws IOException {
 		checkUkidss();
+		checkDes();
 		VhsCatalogEntry vhs = new VhsCatalogEntry();
 		vhs.setSearchRadius(72);
 		assert vhs.getCatalogQueryUrl().contains("database=VHSDR7&programmeID=110");

@@ -1,0 +1,31 @@
+#Column	CoadID	(I10)	Unique identifier for the co-added objects (COADD_OBJECT_ID)	[ucd=meta.id]
+#Column	RA_ICRS	(F10.6)	Right ascension (ICRS) (ALPHAWIN_J2000)	[ucd=pos.eq.ra;meta.main]
+#Column	DE_ICRS	(F10.6)	Declination (ICRS) (DELTAWIN_J2000)	[ucd=pos.eq.dec;meta.main]
+#Column	S/Gg	(F6.3)	Extended source flag (0=galaxy; 1=star) (CLASS_STAR_G)	[ucd=src.class.starGalaxy]
+#Column	S/Gr	(F6.3)	Extended source flag (0=galaxy; 1=star) (CLASS_STAR_R)	[ucd=src.class.starGalaxy]
+#Column	S/Gi	(F6.3)	Extended source flag (0=galaxy; 1=star) (CLASS_STAR_I)	[ucd=src.class.starGalaxy]
+#Column	S/Gz	(F6.3)	Extended source flag (0=galaxy; 1=star) (CLASS_STAR_Z)	[ucd=src.class.starGalaxy]
+#Column	S/GY	(F6.3)	Extended source flag (0=galaxy; 1=star) (CLASS_STAR_Y)	[ucd=src.class.starGalaxy]
+#Column	gFlag	(I3)	[0/153] Cautionary flag for g-band (<4=well behaved objects) (FLAGS_G)	[ucd=meta.code]
+#Column	rFlag	(I3)	[0/153] Cautionary flag for r-band (<4=well behaved objects) (FLAGS_R)	[ucd=meta.code]
+#Column	iFlag	(I3)	[0/153] Cautionary flag for i-band (<4=well behaved objects) (FLAGS_I)	[ucd=meta.code]
+#Column	zFlag	(I3)	[0/157] Cautionary flag for z-band (<4=well behaved objects) (FLAGS_Z)	[ucd=meta.code]
+#Column	yFlag	(I3)	[0/153] Cautionary flag for Y-band (<4=well behaved objects) (FLAGS_Y)	[ucd=meta.code]
+#Column	gmag	(F7.4)	[7.29/]? g-band (AB) magnitude estimation (MAG_AUTO_G) (2)	[ucd=phot.mag;em.opt.B]
+#Column	e_gmag	(F8.4)	[/100]? gmag uncertainty (MAGERR_AUTO_G) (2)	[ucd=stat.error;phot.mag]
+#Column	rmag	(F7.4)	[7/]? r-band (AB) magnitude estimation (MAG_AUTO_R) (2)	[ucd=phot.mag;em.opt.R]
+#Column	e_rmag	(F7.4)	[/100]? rmag uncertainty (MAGERR_AUTO_R) (2)	[ucd=stat.error;phot.mag]
+#Column	imag	(F7.4)	[7.8/]? i-band (AB) magnitude estimation (MAG_AUTO_I) (2)	[ucd=phot.mag;em.opt.I]
+#Column	e_imag	(F7.4)	[/100]? imag uncertainty (MAGERR_AUTO_I) (2)	[ucd=stat.error;phot.mag]
+#Column	zmag	(F7.4)	[6.6/]? z-band (AB) magnitude estimation (MAG_AUTO_Z) (2)	[ucd=phot.mag;em.opt.I]
+#Column	e_zmag	(F7.4)	[/100]? zmag uncertainty (MAGERR_AUTO_Z) (2)	[ucd=stat.error;phot.mag]
+#Column	Ymag	(F7.4)	[4.9/]? Y-band (AB) magnitude estimation (MAG_AUTO_Y) (2)	[ucd=phot.mag;em.IR.J]
+#Column	e_Ymag	(F7.4)	[/100]? Ymag uncertainty (MAGERR_AUTO_Y) (2)	[ucd=stat.error;phot.mag;em.IR]
+#Column	GLON	(F13.9)	Galactic longitude (GALACTIC_L)	[ucd=pos.galactic.lon]
+#Column	GLAT	(F13.9)	Galactic latitude (GALACTIC_B)	[ucd=pos.galactic.lat]
+CoadID	RA_ICRS	DE_ICRS	S/Gg	S/Gr	S/Gi	S/Gz	S/GY	gFlag	rFlag	iFlag	zFlag	yFlag	gmag	e_gmag	rmag	e_rmag	imag	e_imag	zmag	e_zmag	Ymag	e_Ymag	GLON	GLAT
+	deg	deg	 	 	 	 	 	 	 	 	 	 	mag	mag	mag	mag	mag	mag	mag	mag	mag	mag	deg	deg
+----------	----------	----------	------	------	------	------	------	---	---	---	---	---	-------	--------	-------	-------	-------	-------	-------	-------	-------	-------	-------------	-------------
+1031851789	000.126902	-01.819011	 0.029	 0.029	 0.029	 0.029	 0.025	  0	  0	  0	  0	  0	19.3219	  0.0058	18.2814	 0.0028	17.8843	 0.0032	17.5783	 0.0047	17.4971	 0.0155	 95.045660000	-61.901512000
+1031852262	000.124117	-01.820600	 0.027	 0.029	 0.029	 0.028	 0.000	  2	  2	  2	  2	  2	22.2179	  0.0399	21.0647	 0.0178	20.5195	 0.0174	20.1207	 0.0240	20.0135	 0.0780	 95.038880000	-61.901800000
+1031852465	000.124937	-01.821320	 0.733	 0.098	 0.212	 0.290	 0.444	  3	  3	  3	  3	  3	24.2934	  0.1374	24.0786	 0.1483	23.7315	 0.1761	23.2630	 0.2171	24.2231	 1.9672	 95.039825000	-61.902794000

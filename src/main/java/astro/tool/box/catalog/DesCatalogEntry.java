@@ -7,6 +7,7 @@ import astro.tool.box.enumeration.Alignment;
 import astro.tool.box.enumeration.Band;
 import astro.tool.box.enumeration.Color;
 import astro.tool.box.enumeration.JColor;
+import astro.tool.box.service.AsuQueryService;
 
 import java.util.*;
 
@@ -16,14 +17,15 @@ import static astro.tool.box.function.NumericFunctions.*;
 import static astro.tool.box.function.PhotometricFunctions.getFlagLabels;
 import static astro.tool.box.util.Comparators.*;
 import static astro.tool.box.util.Constants.LINE_BREAK;
-import static astro.tool.box.util.Constants.NOIRLAB_TAP_URL;
 import static astro.tool.box.util.ConversionFactors.DEG_ARCSEC;
-import static astro.tool.box.util.MiscUtils.*;
-import static astro.tool.box.util.ServiceHelper.createVizieRUrl;
 
 public class DesCatalogEntry implements CatalogEntry {
 
 	public static final String CATALOG_NAME = "DES DR2";
+	public static final AsuQueryService ASU = new AsuQueryService("II/371/des_dr2", List.of(
+			"CoadID", "RA_ICRS", "DE_ICRS", "S/Gg", "S/Gr", "S/Gi", "S/Gz", "S/GY",
+			"gFlag", "rFlag", "iFlag", "zFlag", "yFlag", "gmag", "e_gmag", "rmag", "e_rmag",
+			"imag", "e_imag", "zmag", "e_zmag", "Ymag", "e_Ymag", "GLON", "GLAT"));
 	private static final Map<Integer, String> CAUTIONARY_FLAGS;
 
 	static {
@@ -111,60 +113,31 @@ public class DesCatalogEntry implements CatalogEntry {
 	public DesCatalogEntry(Map<String, Integer> columns, String[] values) {
 		this.columns = columns;
 		this.values = values;
-		if (isVizierTAP()) {
-			sourceId = values[columns.get("CoadID")];
-			ra = toDouble(values[columns.get("RA_ICRS")]);
-			dec = toDouble(values[columns.get("DE_ICRS")]);
-			g_ext = toDouble(values[columns.get("S/Gg")]);
-			r_ext = toDouble(values[columns.get("S/Gr")]);
-			i_ext = toDouble(values[columns.get("S/Gi")]);
-			z_ext = toDouble(values[columns.get("S/Gz")]);
-			y_ext = toDouble(values[columns.get("S/GY")]);
-			g_caut = toInteger(values[columns.get("gFlag")]);
-			r_caut = toInteger(values[columns.get("rFlag")]);
-			i_caut = toInteger(values[columns.get("iFlag")]);
-			z_caut = toInteger(values[columns.get("zFlag")]);
-			y_caut = toInteger(values[columns.get("yFlag")]);
-			g_mag = fixMagVal(toDouble(values[columns.get("gmag")]));
-			g_err = fixMagVal(toDouble(values[columns.get("e_gmag")]));
-			r_mag = fixMagVal(toDouble(values[columns.get("rmag")]));
-			r_err = fixMagVal(toDouble(values[columns.get("e_rmag")]));
-			i_mag = fixMagVal(toDouble(values[columns.get("imag")]));
-			i_err = fixMagVal(toDouble(values[columns.get("e_imag")]));
-			z_mag = fixMagVal(toDouble(values[columns.get("zmag")]));
-			z_err = fixMagVal(toDouble(values[columns.get("e_zmag")]));
-			y_mag = fixMagVal(toDouble(values[columns.get("Ymag")]));
-			y_err = fixMagVal(toDouble(values[columns.get("e_Ymag")]));
-			glon = fixMagVal(toDouble(values[columns.get("GLON")]));
-			glat = fixMagVal(toDouble(values[columns.get("GLAT")]));
-		} else {
-			replaceNanValuesByZero(values);
-			sourceId = values[columns.get("coadd_object_id")];
-			ra = toDouble(values[columns.get("ra")]);
-			dec = toDouble(values[columns.get("dec")]);
-			g_ext = toDouble(values[columns.get("class_star_g")]);
-			r_ext = toDouble(values[columns.get("class_star_r")]);
-			i_ext = toDouble(values[columns.get("class_star_y")]);
-			z_ext = toDouble(values[columns.get("class_star_z")]);
-			y_ext = toDouble(values[columns.get("class_star_y")]);
-			g_caut = toInteger(values[columns.get("flags_g")]);
-			r_caut = toInteger(values[columns.get("flags_r")]);
-			i_caut = toInteger(values[columns.get("flags_i")]);
-			z_caut = toInteger(values[columns.get("flags_z")]);
-			y_caut = toInteger(values[columns.get("flags_y")]);
-			g_mag = fixMagVal(toDouble(values[columns.get("mag_auto_g")]));
-			g_err = fixMagVal(toDouble(values[columns.get("magerr_auto_g")]));
-			r_mag = fixMagVal(toDouble(values[columns.get("mag_auto_r")]));
-			r_err = fixMagVal(toDouble(values[columns.get("magerr_auto_r")]));
-			i_mag = fixMagVal(toDouble(values[columns.get("mag_auto_i")]));
-			i_err = fixMagVal(toDouble(values[columns.get("magerr_auto_i")]));
-			z_mag = fixMagVal(toDouble(values[columns.get("mag_auto_z")]));
-			z_err = fixMagVal(toDouble(values[columns.get("magerr_auto_z")]));
-			y_mag = fixMagVal(toDouble(values[columns.get("mag_auto_y")]));
-			y_err = fixMagVal(toDouble(values[columns.get("magerr_auto_y")]));
-			glon = toDouble(values[columns.get("galactic_l")]);
-			glat = toDouble(values[columns.get("galactic_b")]);
-		}
+		sourceId = values[columns.get("CoadID")];
+		ra = toDouble(values[columns.get("RA_ICRS")]);
+		dec = toDouble(values[columns.get("DE_ICRS")]);
+		g_ext = toDouble(values[columns.get("S/Gg")]);
+		r_ext = toDouble(values[columns.get("S/Gr")]);
+		i_ext = toDouble(values[columns.get("S/Gi")]);
+		z_ext = toDouble(values[columns.get("S/Gz")]);
+		y_ext = toDouble(values[columns.get("S/GY")]);
+		g_caut = toInteger(values[columns.get("gFlag")]);
+		r_caut = toInteger(values[columns.get("rFlag")]);
+		i_caut = toInteger(values[columns.get("iFlag")]);
+		z_caut = toInteger(values[columns.get("zFlag")]);
+		y_caut = toInteger(values[columns.get("yFlag")]);
+		g_mag = fixMagVal(toDouble(values[columns.get("gmag")]));
+		g_err = fixMagVal(toDouble(values[columns.get("e_gmag")]));
+		r_mag = fixMagVal(toDouble(values[columns.get("rmag")]));
+		r_err = fixMagVal(toDouble(values[columns.get("e_rmag")]));
+		i_mag = fixMagVal(toDouble(values[columns.get("imag")]));
+		i_err = fixMagVal(toDouble(values[columns.get("e_imag")]));
+		z_mag = fixMagVal(toDouble(values[columns.get("zmag")]));
+		z_err = fixMagVal(toDouble(values[columns.get("e_zmag")]));
+		y_mag = fixMagVal(toDouble(values[columns.get("Ymag")]));
+		y_err = fixMagVal(toDouble(values[columns.get("e_Ymag")]));
+		glon = toDouble(values[columns.get("GLON")]);
+		glat = toDouble(values[columns.get("GLAT")]);
 	}
 
 	private double fixMagVal(double mag) {
@@ -279,44 +252,7 @@ public class DesCatalogEntry implements CatalogEntry {
 
 	@Override
 	public String getCatalogQueryUrl() {
-		if (isVizierTAP()) {
-			return createVizieRUrl(ra, dec, searchRadius / DEG_ARCSEC, "II/371/des_dr2", "RA_ICRS", "DE_ICRS");
-		} else {
-			return NOIRLAB_TAP_URL + encodeQuery(createAltCatalogQuery());
-		}
-	}
-
-	private String createAltCatalogQuery() {
-		StringBuilder query = new StringBuilder();
-		addRow(query, "SELECT coadd_object_id,");
-		addRow(query, "       ra,");
-		addRow(query, "       dec,");
-		addRow(query, "       class_star_g,");
-		addRow(query, "       class_star_r,");
-		addRow(query, "       class_star_y,");
-		addRow(query, "       class_star_z,");
-		addRow(query, "       class_star_y,");
-		addRow(query, "       flags_g,");
-		addRow(query, "       flags_r,");
-		addRow(query, "       flags_i,");
-		addRow(query, "       flags_z,");
-		addRow(query, "       flags_y,");
-		addRow(query, "       mag_auto_g,");
-		addRow(query, "       magerr_auto_g,");
-		addRow(query, "       mag_auto_r,");
-		addRow(query, "       magerr_auto_r,");
-		addRow(query, "       mag_auto_i,");
-		addRow(query, "       magerr_auto_i,");
-		addRow(query, "       mag_auto_z,");
-		addRow(query, "       magerr_auto_z,");
-		addRow(query, "       mag_auto_y,");
-		addRow(query, "       magerr_auto_y,");
-		addRow(query, "       galactic_l,");
-		addRow(query, "       galactic_b");
-		addRow(query, "FROM   des_dr2.main");
-		addRow(query,
-				"WHERE  't'=q3c_radial_query(ra, dec, " + ra + ", " + dec + ", " + searchRadius / DEG_ARCSEC + ")");
-		return query.toString();
+		return ASU.url(this);
 	}
 
 	@Override
@@ -349,8 +285,6 @@ public class DesCatalogEntry implements CatalogEntry {
 				i cautionary flag,\
 				z cautionary flag,\
 				Y cautionary flag,\
-				u (mag),\
-				u err,\
 				g (mag),\
 				g err,\
 				r (mag),\
@@ -361,7 +295,6 @@ public class DesCatalogEntry implements CatalogEntry {
 				z err,\
 				Y (mag),\
 				Y err,\
-				u-g,\
 				g-r,\
 				r-i,\
 				i-z,\
