@@ -188,7 +188,7 @@ public class GaiaDR4CatalogEntry implements CatalogEntry, ProperMotionQuery, Pro
 		for (Field field : fields()) {
 			catalogElements.add(new CatalogElement(field.title(), value(field),
 					field.numeric() ? Alignment.RIGHT : Alignment.LEFT,
-					field.numeric() ? getDoubleComparator() : getStringComparator(), field.key()));
+					field.numeric() ? getDoubleComparator() : getStringComparator(), field.description()));
 		}
 	}
 
@@ -241,9 +241,9 @@ public class GaiaDR4CatalogEntry implements CatalogEntry, ProperMotionQuery, Pro
 			+ "phot_g_mean_flux_over_error,phot_bp_mean_flux_over_error,phot_rp_mean_flux_over_error,"
 			+ "bp_rp,radial_velocity,radial_velocity_error,teff";
 
-	protected record Field(String column, String title, boolean numeric) {
-		Field(String column, String title) {
-			this(column, title, true);
+	protected record Field(String column, String title, String description, boolean numeric) {
+		Field(String column, String title, String description) {
+			this(column, title, description, true);
 		}
 
 		String key() {
@@ -252,36 +252,66 @@ public class GaiaDR4CatalogEntry implements CatalogEntry, ProperMotionQuery, Pro
 	}
 
 	private static final List<Field> MAIN_FIELDS = List.of(
-			new Field("g.ruwe", "RUWE"),
-			new Field("g.unreliable_astrometry", "unreliable astrometry", false),
-			new Field("g.unreliable_g_photometry", "unreliable G", false),
-			new Field("g.astrometry_origin", "astrometry origin", false),
-			new Field("g.tentative_parallax_bias", "tentative plx bias (mas)"),
-			new Field("g.blended", "blended flag"),
-			new Field("g.ipd_frac_multi_peak", "IPD multi-peak (%)"),
-			new Field("g.ipd_frac_high_gof", "IPD high GoF (%)"),
-			new Field("g.logg", "log g (dex)"),
-			new Field("g.mh", "[M/H] (dex)"),
-			new Field("g.ap_origin", "AP origin", false),
-			new Field("g.ag", "A_G (mag)"),
-			new Field("g.ebpminrp", "E(BP-RP) (mag)"),
-			new Field("g.extinction_origin", "extinction origin", false),
-			new Field("g.phot_variable_flag", "variability flag", false),
-			new Field("g.phot_variable_score", "variability score"),
-			new Field("g.phot_variable_best_class", "variability class", false),
-			new Field("g.rv_assumed_sb2", "assumed SB2", false),
-			new Field("g.fraction_double_lined", "double-lined fraction"),
-			new Field("g.fraction_emission_lines", "emission-line fraction"),
-			new Field("g.has_systemic_rv", "systemic RV available", false),
-			new Field("g.rv_single_outlier_probability", "RV outlier probability"),
-			new Field("x.teff_espucd", "ESP-UCD Teff (K)"),
-			new Field("x.teff_espucd_uncertainty", "ESP-UCD Teff err (K)"),
-			new Field("x.flags_espucd", "ESP-UCD flags", false),
-			new Field("x.youthindex_espucd", "ESP-UCD youth index"),
-			new Field("x.radius_flame", "FLAME radius (Rsun)"),
-			new Field("x.lum_flame", "FLAME luminosity (Lsun)"),
-			new Field("x.mass_flame", "FLAME mass (Msun)"),
-			new Field("x.flags_flame", "FLAME flags", false));
+			new Field("g.ruwe", "RUWE",
+					"Renormalised unit weight error, a measure of how well the astrometric model fits the observations"),
+			new Field("g.unreliable_astrometry", "unreliable astrometry",
+					"Whether Gaia flags the astrometric solution as unreliable", false),
+			new Field("g.unreliable_g_photometry", "unreliable G",
+					"Whether Gaia flags the mean G-band flux as unreliable", false),
+			new Field("g.astrometry_origin", "astrometry origin",
+					"Flag indicating which module provided the astrometry for this source", false),
+			new Field("g.tentative_parallax_bias", "tentative plx bias (mas)",
+					"Provisional correction for systematic bias in the measured parallax"),
+			new Field("g.blended", "blended flag",
+					"Source update flag indicating use of blended transits"),
+			new Field("g.ipd_frac_multi_peak", "IPD multi-peak (%)",
+					"Percentage of successful image fits with more than one brightness peak"),
+			new Field("g.ipd_frac_high_gof", "IPD high GoF (%)",
+					"Percentage of successful image fits with a single peak but a poor fit to the observed image"),
+			new Field("g.logg", "log g (dex)",
+					"Base-10 logarithm of the stellar surface gravity in cm/s²"),
+			new Field("g.mh", "[M/H] (dex)",
+					"Stellar metallicity relative to the Sun on a logarithmic scale"),
+			new Field("g.ap_origin", "AP origin",
+					"Origin of effective temperature, surface gravity, and metallicity", false),
+			new Field("g.ag", "A_G (mag)",
+					"Extinction in G band"),
+			new Field("g.ebpminrp", "E(BP-RP) (mag)",
+					"Reddening in BP minus RP colour"),
+			new Field("g.extinction_origin", "extinction origin",
+					"Origin of extinction in G band and reddening", false),
+			new Field("g.phot_variable_flag", "variability flag",
+					"Photometric variability flag", false),
+			new Field("g.phot_variable_score", "variability score",
+					"Photometric variability score between 0 and 1"),
+			new Field("g.phot_variable_best_class", "variability class",
+					"Most likely type of variability based on changes in brightness", false),
+			new Field("g.rv_assumed_sb2", "assumed SB2",
+					"Whether Gaia treated the source as a double-lined spectroscopic binary (SB2)", false),
+			new Field("g.fraction_double_lined", "double-lined fraction",
+					"Ratio of occurrences of multiple components in radial velocity"),
+			new Field("g.fraction_emission_lines", "emission-line fraction",
+					"Ratio of occurrences of emission lines"),
+			new Field("g.has_systemic_rv", "systemic RV available",
+					"Indicates whether the source has a systemic radial velocity", false),
+			new Field("g.rv_single_outlier_probability", "RV outlier probability",
+					"Probability for radial velocity to be an outlier"),
+			new Field("x.teff_espucd", "ESP-UCD Teff (K)",
+					"Effective temperature estimate from ESP-UCD based on the RP spectrum"),
+			new Field("x.teff_espucd_uncertainty", "ESP-UCD Teff err (K)",
+					"Uncertainty of the effective temperature estimate produced by ESP-UCD"),
+			new Field("x.flags_espucd", "ESP-UCD flags",
+					"Quality flags of the ESP-UCD parameter estimates", false),
+			new Field("x.youthindex_espucd", "ESP-UCD youth index",
+					"Youth index for ultracool dwarfs"),
+			new Field("x.radius_flame", "FLAME radius (Rsun)",
+					"Radius of the star from FLAME using effective temperature from GSP-Phot and luminosity from FLAME"),
+			new Field("x.lum_flame", "FLAME luminosity (Lsun)",
+					"Luminosity of the star from FLAME using G band magnitude, extinction, parallax or distance, and a bolometric correction"),
+			new Field("x.mass_flame", "FLAME mass (Msun)",
+					"Mass of the star from FLAME using stellar models, the FLAME luminosity and GSP-Phot parameters"),
+			new Field("x.flags_flame", "FLAME flags",
+					"Flags indicating quality and processing information from FLAME", false));
 
 	protected List<Field> fields() {
 		return MAIN_FIELDS;

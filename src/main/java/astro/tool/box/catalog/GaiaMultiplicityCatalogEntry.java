@@ -8,8 +8,10 @@ import java.util.Map;
 public class GaiaMultiplicityCatalogEntry extends GaiaDR4CatalogEntry {
 	public static final String CATALOG_NAME = "Gaia NSS Multiplicity";
 	private static final List<Field> FIELDS = List.of(
-			new Field("n.number_of_pairs", "number of pairs"),
-			new Field("n.related_sources", "related source ids", false));
+			new Field("n.number_of_pairs", "number of pairs",
+					"Number of pairs in which this source appears"),
+			new Field("n.related_sources", "related source ids",
+					"Gaia source identifiers of the other members of these pairs", false));
 
 	public GaiaMultiplicityCatalogEntry() {
 	}

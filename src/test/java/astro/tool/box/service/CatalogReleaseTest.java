@@ -105,6 +105,8 @@ public class CatalogReleaseTest {
 		entry.loadCatalogElements();
 		assert entry.getCatalogElements().size() == entry.getColumnValues().length;
 		assert field(entry, "RUWE").equals("1.03");
+		assert entry.getCatalogElements().stream().anyMatch(e -> e.getName().equals("RUWE")
+				&& e.getToolTip().contains("Renormalised unit weight error"));
 		assert field(entry, "A_G (mag)").equals("0");
 		assert field(entry, "ESP-UCD flags").equals("001");
 		assert field(entry.copy(), "ESP-UCD youth index").equals("0.6");
@@ -239,6 +241,11 @@ public class CatalogReleaseTest {
 			row.loadCatalogElements();
 			assert row.getCatalogElements().size() == row.getColumnTitles().length;
 			assert row.getColumnValues().length == row.getColumnTitles().length;
+			if (row instanceof GaiaDR4CatalogEntry) {
+				var elements = row.getCatalogElements();
+				String tooltip = elements.get(elements.size() - 1).getToolTip();
+				assert tooltip != null && tooltip.contains(" ") : name;
+			}
 			assert row.copy().getClass() == catalog.getClass();
 			assert row.copy().equals(row);
 		}

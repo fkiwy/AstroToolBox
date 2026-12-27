@@ -8,18 +8,30 @@ import java.util.Map;
 public class GaiaPairsCatalogEntry extends GaiaDR4CatalogEntry {
 	public static final String CATALOG_NAME = "Gaia NSS Resolved Pairs";
 	private static final List<Field> FIELDS = List.of(
-			new Field("n.source_id_secondary", "secondary source id", false),
-			new Field("n.solution_type", "pair model", false),
-			new Field("n.separation", "separation (mas)"),
-			new Field("n.separation_au", "separation (AU)"),
-			new Field("n.position_angle", "position angle (deg)"),
-			new Field("n.pmra_diff", "secondary − primary pmra (mas/yr)"),
-			new Field("n.pmdec_diff", "secondary − primary pmdec (mas/yr)"),
-			new Field("n.total_mass_from_separation_au", "pair mass (Msun)"),
-			new Field("n.curvature_relative_motion_significance", "relative curvature significance"),
-			new Field("n.astrometric_jitter", "astrometric jitter (mas)"),
-			new Field("n.flags", "solution flags", false),
-			new Field("n.physical_flags", "physical flags", false));
+			new Field("n.source_id_secondary", "secondary source id",
+					"Source Identifier for the secondary source", false),
+			new Field("n.solution_type", "pair model",
+					"Model Gaia adopted for this non-single star system", false),
+			new Field("n.separation", "separation (mas)",
+					"Angular separation at the reference epoch"),
+			new Field("n.separation_au", "separation (AU)",
+					"Linear separation at the reference epoch"),
+			new Field("n.position_angle", "position angle (deg)",
+					"Position angle of the secondary as seen from the primary at the reference epoch"),
+			new Field("n.pmra_diff", "secondary − primary pmra (mas/yr)",
+					"Difference in proper motion in right ascension between the secondary and the primary source"),
+			new Field("n.pmdec_diff", "secondary − primary pmdec (mas/yr)",
+					"Difference in proper motion in declination between the secondary and the primary source"),
+			new Field("n.total_mass_from_separation_au", "pair mass (Msun)",
+					"Estimated combined mass of the two components in solar masses"),
+			new Field("n.curvature_relative_motion_significance", "relative curvature significance",
+					"Significance of the relative-motion curvature"),
+			new Field("n.astrometric_jitter", "astrometric jitter (mas)",
+					"Uncorrelated astrometric jitter term"),
+			new Field("n.flags", "solution flags",
+					"Quality flags for the fitted non-single star model", false),
+			new Field("n.physical_flags", "physical flags",
+					"Flags describing the physical properties of the resolved pair solution", false));
 
 	private final String secondaryId;
 	private final String model;
