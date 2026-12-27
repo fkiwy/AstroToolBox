@@ -3645,8 +3645,7 @@ public class ImageViewerTab implements Tab {
 				drawPMVectors(image, uhsTpmEntries, JColor.DARK_YELLOW.val, epoch);
 			}
 		}
-		if (ghostOverlay.isSelected() || haloOverlay.isSelected() || latentOverlay.isSelected()
-				|| spikeOverlay.isSelected()) {
+		if (hasArtifactOverlay()) {
 			if (catWiseEntries == null) {
 				catWiseEntries = Collections.emptyList();
 				CompletableFuture.supplyAsync(() -> {
@@ -5682,6 +5681,11 @@ public class ImageViewerTab implements Tab {
 		});
 	}
 
+	private boolean hasArtifactOverlay() {
+		return ghostOverlay.isSelected() || haloOverlay.isSelected() || latentOverlay.isSelected()
+				|| spikeOverlay.isSelected();
+	}
+
 	private void drawArtifactOverlay(BufferedImage image, List<CatalogEntry> catalogEntries) {
 		Graphics graphics = image.getGraphics();
 		catalogEntries.forEach(catalogEntry -> {
@@ -5845,7 +5849,7 @@ public class ImageViewerTab implements Tab {
 	// A selected overlay owns the click even while loading or when no marker is under the pointer.
 	// Use non-short-circuit OR so overlapping selected catalogs can each show their details.
 	boolean handleOverlayClick(int x, int y) {
-		boolean selected = false;
+		boolean selected = hasArtifactOverlay();
 		selected |= handleOverlay(simbadOverlay, simbadEntries, x, y, Color.RED);
 		selected |= handleOverlay(allWiseOverlay, allWiseEntries, x, y, Color.GREEN.darker());
 		selected |= handleOverlay(catWiseOverlay, catWiseEntries, x, y, Color.MAGENTA);

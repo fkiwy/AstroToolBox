@@ -57,6 +57,19 @@ public class OverlayClickTest extends ImageViewerTab {
 			box.setSelected(false);
 			assert !viewer.handleOverlayClick(10, 10); // cached but deselected
 		}
+		for (String name : List.of("ghost", "halo", "latent", "spike")) {
+			JCheckBox artifact = new JCheckBox("", true);
+			viewer.set(name + "Overlay", artifact);
+			assert viewer.handleOverlayClick(10, 10);
+			assert viewer.displayed.isEmpty();
+			viewer.getPairsOverlay().setSelected(true);
+			assert viewer.handleOverlayClick(10, 10);
+			assert viewer.displayed.equals(List.of(marker));
+			viewer.displayed.clear();
+			viewer.getPairsOverlay().setSelected(false);
+			artifact.setSelected(false);
+			assert !viewer.handleOverlayClick(10, 10);
+		}
 		viewer.getPairsOverlay().setSelected(true);
 		viewer.getNearestOverlay().setSelected(true);
 		assert viewer.handleOverlayClick(10, 10);
