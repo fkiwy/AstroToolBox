@@ -1957,129 +1957,7 @@ public class ImageViewerTab implements Tab {
 									}
 								}
 							} else if (SwingUtilities.isLeftMouseButton(evt)) {
-								int count = 0;
-								if (simbadOverlay.isSelected() && simbadEntries != null) {
-									showCatalogInfo(simbadEntries, mouseX, mouseY, Color.RED);
-									count++;
-								}
-								if (allWiseOverlay.isSelected() && allWiseEntries != null) {
-									showCatalogInfo(allWiseEntries, mouseX, mouseY, Color.GREEN.darker());
-									count++;
-								}
-								if (catWiseOverlay.isSelected() && catWiseEntries != null) {
-									showCatalogInfo(catWiseEntries, mouseX, mouseY, Color.MAGENTA);
-									count++;
-								}
-								if (unWiseOverlay.isSelected() && unWiseEntries != null) {
-									showCatalogInfo(unWiseEntries, mouseX, mouseY, JColor.MINT.val);
-									count++;
-								}
-								if (gaiaOverlay.isSelected() && gaiaEntries != null) {
-									showCatalogInfo(gaiaEntries, mouseX, mouseY, Color.CYAN.darker());
-									count++;
-								}
-								if (gbmsOverlay.isSelected() && gbmsEntries != null) {
-									showCatalogInfo(gbmsEntries, mouseX, mouseY, JColor.OLIVE.val);
-								}
-								if (nearestOverlay.isSelected() && nearestEntries != null) {
-									showCatalogInfo(nearestEntries, mouseX, mouseY, JColor.PURPLE.val);
-								}
-								if (multiplicityOverlay.isSelected() && multiplicityEntries != null) {
-									showCatalogInfo(multiplicityEntries, mouseX, mouseY, JColor.DARK_GREEN.val);
-								}
-								if (pairsOverlay.isSelected() && pairsEntries != null) {
-									showCatalogInfo(pairsEntries, mouseX, mouseY, JColor.LINK_BLUE.val);
-								}
-								if (gaiaDR3Overlay.isSelected() && gaiaDR3Entries != null) {
-									showCatalogInfo(gaiaDR3Entries, mouseX, mouseY, Color.CYAN.darker());
-									count++;
-								}
-								if (noirlabOverlay.isSelected() && noirlabEntries != null) {
-									showCatalogInfo(noirlabEntries, mouseX, mouseY, JColor.NAVY.val);
-									count++;
-								}
-								if (panStarrsOverlay.isSelected() && panStarrsEntries != null) {
-									showCatalogInfo(panStarrsEntries, mouseX, mouseY, JColor.BROWN.val);
-									count++;
-								}
-								if (sdssOverlay.isSelected() && sdssEntries != null) {
-									showCatalogInfo(sdssEntries, mouseX, mouseY, JColor.STEEL.val);
-									count++;
-								}
-								if (spectrumOverlay.isSelected() && sdssEntries != null) {
-									showSpectrumInfo(sdssEntries, mouseX, mouseY);
-									count++;
-								}
-								if (vhsOverlay.isSelected() && vhsEntries != null) {
-									showCatalogInfo(vhsEntries, mouseX, mouseY, JColor.PINK.val);
-									count++;
-								}
-								if (uhsOverlay.isSelected() && uhsEntries != null) {
-									showCatalogInfo(uhsEntries, mouseX, mouseY, JColor.DARK_YELLOW.val);
-									count++;
-								}
-								if (ukidssOverlay.isSelected() && ukidssEntries != null) {
-									showCatalogInfo(ukidssEntries, mouseX, mouseY, JColor.BLOOD.val);
-									count++;
-								}
-								if (twoMassOverlay.isSelected() && twoMassEntries != null) {
-									showCatalogInfo(twoMassEntries, mouseX, mouseY, JColor.ORANGE.val);
-									count++;
-								}
-								if (tessOverlay.isSelected() && tessEntries != null) {
-									showCatalogInfo(tessEntries, mouseX, mouseY, JColor.LILAC.val);
-									count++;
-								}
-								if (desOverlay.isSelected() && desEntries != null) {
-									showCatalogInfo(desEntries, mouseX, mouseY, JColor.SAND.val);
-									count++;
-								}
-								if (gaiaWDOverlay.isSelected() && gaiaWDEntries != null) {
-									showCatalogInfo(gaiaWDEntries, mouseX, mouseY, JColor.PURPLE.val);
-									count++;
-								}
-								if (mocaOverlay.isSelected() && mocaEntries != null) {
-									showCatalogInfo(mocaEntries, mouseX, mouseY, JColor.DARK_ORANGE.val);
-									count++;
-								}
-								if (ssoOverlay.isSelected() && ssoEntries != null) {
-									showCatalogInfo(ssoEntries, mouseX, mouseY, Color.BLUE);
-									count++;
-								}
-								if (useCustomOverlays.isSelected()) {
-									for (CustomOverlay customOverlay : customOverlays.values()) {
-										if (customOverlay.getCheckBox().isSelected()) {
-											showCatalogInfo(customOverlay.getCatalogEntries(), mouseX, mouseY,
-													customOverlay.getColor());
-											count++;
-										}
-									}
-								}
-								if (gaiaProperMotion.isSelected() && gaiaTpmEntries != null) {
-									showPMInfo(gaiaTpmEntries, mouseX, mouseY, Color.CYAN.darker());
-									count++;
-								}
-								if (gaiaDR3ProperMotion.isSelected() && gaiaDR3TpmEntries != null) {
-									showPMInfo(gaiaDR3TpmEntries, mouseX, mouseY, Color.CYAN.darker());
-									count++;
-								}
-								if (noirlabProperMotion.isSelected() && noirlabTpmEntries != null) {
-									showPMInfo(noirlabTpmEntries, mouseX, mouseY, JColor.NAVY.val);
-									count++;
-								}
-								if (catWiseProperMotion.isSelected() && catWiseTpmEntries != null) {
-									showPMInfo(catWiseTpmEntries, mouseX, mouseY, Color.MAGENTA);
-									count++;
-								}
-								if (ukidssProperMotion.isSelected() && ukidssTpmEntries != null) {
-									showPMInfo(ukidssTpmEntries, mouseX, mouseY, JColor.BLOOD.val);
-									count++;
-								}
-								if (uhsProperMotion.isSelected() && uhsTpmEntries != null) {
-									showPMInfo(uhsTpmEntries, mouseX, mouseY, JColor.DARK_YELLOW.val);
-									count++;
-								}
-								if (count == 0) {
+								if (!handleOverlayClick(mouseX, mouseY)) {
 									if (showCrosshairs.isSelected()) {
 										copyCoordsToClipboard(newRa, newDec);
 									} else if (showCatalogsButton.isSelected()) {
@@ -5966,27 +5844,69 @@ public class ImageViewerTab implements Tab {
 		return new NumberPair(toRa, toDec);
 	}
 
-	private void showPMInfo(List<CatalogEntry> catalogEntries, int x, int y, Color color) {
-		catalogEntries.forEach(catalogEntry -> {
-			double radius = getOverlaySize() / 2;
-			if (catalogEntry.getPixelRa() > x - radius && catalogEntry.getPixelRa() < x + radius
-					&& catalogEntry.getPixelDec() > y - radius && catalogEntry.getPixelDec() < y + radius) {
-				displayCatalogPanel(catalogEntry, color, true);
+	// A selected overlay owns the click even while loading or when no marker is under the pointer.
+	// Use non-short-circuit OR so overlapping selected catalogs can each show their details.
+	boolean handleOverlayClick(int x, int y) {
+		boolean selected = false;
+		selected |= handleOverlay(simbadOverlay, simbadEntries, x, y, Color.RED);
+		selected |= handleOverlay(allWiseOverlay, allWiseEntries, x, y, Color.GREEN.darker());
+		selected |= handleOverlay(catWiseOverlay, catWiseEntries, x, y, Color.MAGENTA);
+		selected |= handleOverlay(unWiseOverlay, unWiseEntries, x, y, JColor.MINT.val);
+		selected |= handleOverlay(gaiaOverlay, gaiaEntries, x, y, Color.CYAN.darker());
+		selected |= handleOverlay(gbmsOverlay, gbmsEntries, x, y, JColor.OLIVE.val);
+		selected |= handleOverlay(nearestOverlay, nearestEntries, x, y, JColor.PURPLE.val);
+		selected |= handleOverlay(multiplicityOverlay, multiplicityEntries, x, y, JColor.DARK_GREEN.val);
+		selected |= handleOverlay(pairsOverlay, pairsEntries, x, y, JColor.LINK_BLUE.val);
+		selected |= handleOverlay(gaiaDR3Overlay, gaiaDR3Entries, x, y, Color.CYAN.darker());
+		selected |= handleOverlay(noirlabOverlay, noirlabEntries, x, y, JColor.NAVY.val);
+		selected |= handleOverlay(panStarrsOverlay, panStarrsEntries, x, y, JColor.BROWN.val);
+		selected |= handleOverlay(sdssOverlay, sdssEntries, x, y, JColor.STEEL.val);
+		selected |= handleOverlay(vhsOverlay, vhsEntries, x, y, JColor.PINK.val);
+		selected |= handleOverlay(uhsOverlay, uhsEntries, x, y, JColor.DARK_YELLOW.val);
+		selected |= handleOverlay(ukidssOverlay, ukidssEntries, x, y, JColor.BLOOD.val);
+		selected |= handleOverlay(twoMassOverlay, twoMassEntries, x, y, JColor.ORANGE.val);
+		selected |= handleOverlay(tessOverlay, tessEntries, x, y, JColor.LILAC.val);
+		selected |= handleOverlay(desOverlay, desEntries, x, y, JColor.SAND.val);
+		selected |= handleOverlay(gaiaWDOverlay, gaiaWDEntries, x, y, JColor.PURPLE.val);
+		selected |= handleOverlay(mocaOverlay, mocaEntries, x, y, JColor.DARK_ORANGE.val);
+		selected |= handleOverlay(ssoOverlay, ssoEntries, x, y, Color.BLUE);
+		selected |= handleOverlay(gaiaProperMotion, gaiaTpmEntries, x, y, Color.CYAN.darker());
+		selected |= handleOverlay(gaiaDR3ProperMotion, gaiaDR3TpmEntries, x, y, Color.CYAN.darker());
+		selected |= handleOverlay(noirlabProperMotion, noirlabTpmEntries, x, y, JColor.NAVY.val);
+		selected |= handleOverlay(catWiseProperMotion, catWiseTpmEntries, x, y, Color.MAGENTA);
+		selected |= handleOverlay(ukidssProperMotion, ukidssTpmEntries, x, y, JColor.BLOOD.val);
+		selected |= handleOverlay(uhsProperMotion, uhsTpmEntries, x, y, JColor.DARK_YELLOW.val);
+		if (spectrumOverlay.isSelected()) {
+			selected = true;
+			if (sdssEntries != null) {
+				showSpectrumInfo(sdssEntries, x, y);
 			}
-		});
+		}
+		if (useCustomOverlays.isSelected()) {
+			for (CustomOverlay overlay : customOverlays.values()) {
+				selected |= handleOverlay(overlay.getCheckBox(), overlay.getCatalogEntries(), x, y, overlay.getColor());
+			}
+		}
+		return selected;
 	}
 
-	private void showCatalogInfo(List<CatalogEntry> catalogEntries, int x, int y, Color color) {
-		catalogEntries.forEach(catalogEntry -> {
+	private boolean handleOverlay(JCheckBox overlay, List<CatalogEntry> entries, int x, int y, Color color) {
+		if (!overlay.isSelected()) {
+			return false;
+		}
+		if (entries != null && !entries.isEmpty()) {
 			double radius = getOverlaySize() / 2;
-			if (catalogEntry.getPixelRa() > x - radius && catalogEntry.getPixelRa() < x + radius
-					&& catalogEntry.getPixelDec() > y - radius && catalogEntry.getPixelDec() < y + radius) {
-				displayCatalogPanel(catalogEntry, color, true);
+			for (CatalogEntry entry : entries) {
+				if (entry.getPixelRa() > x - radius && entry.getPixelRa() < x + radius
+						&& entry.getPixelDec() > y - radius && entry.getPixelDec() < y + radius) {
+					displayCatalogPanel(entry, color, true);
+				}
 			}
-		});
+		}
+		return true;
 	}
 
-	private void displayCatalogPanel(CatalogEntry catalogEntry, Color color, boolean addExtinctionCheckbox) {
+	void displayCatalogPanel(CatalogEntry catalogEntry, Color color, boolean addExtinctionCheckbox) {
 		boolean simpleLayout = catalogEntry instanceof GenericCatalogEntry || catalogEntry instanceof SsoCatalogEntry;
 		List<CatalogElement> catalogElements = catalogEntry.getCatalogElements();
 
