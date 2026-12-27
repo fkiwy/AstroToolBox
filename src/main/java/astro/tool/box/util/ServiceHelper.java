@@ -46,6 +46,17 @@ public class ServiceHelper {
 				+ degRadius + "))";
 	}
 
+	public static String createIrsaTapUrl(CatalogEntry entry, String table, String columns, String filter) {
+		double radius = entry.getSearchRadius() / ConversionFactors.DEG_ARCSEC;
+		String query = "SELECT " + columns + " FROM " + table
+				+ " WHERE 1=CONTAINS(POINT('ICRS',ra,dec),CIRCLE('ICRS',"
+				+ entry.getRa() + "," + entry.getDec() + "," + radius + "))";
+		if (!filter.isEmpty()) {
+			query += " AND " + filter;
+		}
+		return IRSA_TAP_URL + TAP_URL_PARAMS + MiscUtils.encodeQuery(query);
+	}
+
 	public static String createIrsaUrl(double degRA, double degDE, double degRadius, String catalogId) {
 		return IRSA_BASE_URL + "?table=" + catalogId + "&RA=" + degRA + "&DEC=" + degDE + "&SR=" + degRadius
 				+ "&format=csv";
@@ -94,7 +105,8 @@ public class ServiceHelper {
 
 	private static void configureHttpConnection(HttpURLConnection connection) {
 		connection.setConnectTimeout(10000);
-		connection.setReadTimeout(15000);
+		// IRSA cone searches can take tens of seconds, particularly in crowded fields.
+		connection.setReadTimeout(connection.getURL().toString().startsWith(IRSA_TAP_URL + "/") ? 60000 : 15000);
 	}
 
 	public static String readResponse(HttpURLConnection connection, String serviceProvider) {
@@ -118,6 +130,10 @@ public class ServiceHelper {
 				reader.readLine();
 			}
 			String headerLine = reader.readLine();
+			// A TAP service can return an XML error document with HTTP status 200.
+			if (headerLine != null && headerLine.stripLeading().startsWith("<")) {
+				throw new IOException(catalogEntry.getCatalogName() + " returned XML or HTML instead of CSV");
+			}
 			String[] headers = CSVParser.parseLine(headerLine);
 			Map<String, Integer> columns = new HashMap<>();
 			for (int i = 0; i < headers.length; i++) {

@@ -14,12 +14,17 @@ import static astro.tool.box.function.NumericFunctions.*;
 import static astro.tool.box.util.Comparators.*;
 import static astro.tool.box.util.Constants.*;
 import static astro.tool.box.util.ConversionFactors.DEG_ARCSEC;
-import static astro.tool.box.util.MiscUtils.*;
-import static astro.tool.box.util.ServiceHelper.createVizieRUrl;
+import static astro.tool.box.util.MiscUtils.replaceNanValuesByZero;
+import static astro.tool.box.util.ServiceHelper.createIrsaTapUrl;
 
 public class AllWiseCatalogEntry implements CatalogEntry, Extinction {
 
 	public static final String CATALOG_NAME = "AllWISE";
+	private static final String IRSA_COLUMNS = "designation,ra,dec,w1mpro,w1sigmpro,w2mpro,w2sigmpro,"
+			+ "w3mpro,w3sigmpro,w4mpro,w4sigmpro,w1snr,w2snr,w3snr,"
+			+ "w4snr,ra_pm,dec_pm,pmra,sigpmra,pmdec,sigpmdec,"
+			+ "cc_flags,ext_flg,var_flg,ph_qual,j_m_2mass,j_msig_2mass,h_m_2mass,"
+			+ "h_msig_2mass,k_m_2mass,k_msig_2mass";
 	private final List<CatalogElement> catalogElements = new ArrayList<>();
 	// Unique WISE source designation
 	private String sourceId;
@@ -106,72 +111,38 @@ public class AllWiseCatalogEntry implements CatalogEntry, Extinction {
 	public AllWiseCatalogEntry(Map<String, Integer> columns, String[] values) {
 		this.columns = columns;
 		this.values = values;
-		if (isVizierTAP()) {
-			sourceId = values[columns.get("AllWISE")];
-			ra = toDouble(values[columns.get("RAJ2000")]);
-			dec = toDouble(values[columns.get("DEJ2000")]);
-			W1mag = toDouble(values[columns.get("W1mag")]);
-			W1_err = toDouble(values[columns.get("e_W1mag")]);
-			W2mag = toDouble(values[columns.get("W2mag")]);
-			W2_err = toDouble(values[columns.get("e_W2mag")]);
-			W3mag = toDouble(values[columns.get("W3mag")]);
-			W3_err = toDouble(values[columns.get("e_W3mag")]);
-			W4mag = toDouble(values[columns.get("W4mag")]);
-			W4_err = toDouble(values[columns.get("e_W4mag")]);
-			W1_snr = toDouble(values[columns.get("snr1")]);
-			W2_snr = toDouble(values[columns.get("snr2")]);
-			W3_snr = toDouble(values[columns.get("snr3")]);
-			W4_snr = toDouble(values[columns.get("snr4")]);
-			ra_pm = toDouble(values[columns.get("RA_pm")]);
-			dec_pm = toDouble(values[columns.get("DE_pm")]);
-			pmra = toDouble(values[columns.get("pmRA")]);
-			pmra_err = toDouble(values[columns.get("e_pmRA")]);
-			pmdec = toDouble(values[columns.get("pmDE")]);
-			pmdec_err = toDouble(values[columns.get("e_pmDE")]);
-			cc_flags = values[columns.get("ccf")];
-			ext_flg = toInteger(values[columns.get("ex")]);
-			var_flg = values[columns.get("var")];
-			ph_qual = values[columns.get("qph")];
-			Jmag = toDouble(values[columns.get("Jmag")]);
-			J_err = toDouble(values[columns.get("e_Jmag")]);
-			Hmag = toDouble(values[columns.get("Hmag")]);
-			H_err = toDouble(values[columns.get("e_Hmag")]);
-			Kmag = toDouble(values[columns.get("Kmag")]);
-			K_err = toDouble(values[columns.get("e_Kmag")]);
-		} else {
-			replaceNanValuesByZero(values);
-			sourceId = values[columns.get("designation")];
-			ra = toDouble(values[columns.get("ra")]);
-			dec = toDouble(values[columns.get("dec")]);
-			W1mag = toDouble(values[columns.get("w1mpro")]);
-			W1_err = toDouble(values[columns.get("w1sigmpro")]);
-			W2mag = toDouble(values[columns.get("w2mpro")]);
-			W2_err = toDouble(values[columns.get("w2sigmpro")]);
-			W3mag = toDouble(values[columns.get("w3mpro")]);
-			W3_err = toDouble(values[columns.get("w3sigmpro")]);
-			W4mag = toDouble(values[columns.get("w4mpro")]);
-			W4_err = toDouble(values[columns.get("w4sigmpro")]);
-			W1_snr = toDouble(values[columns.get("w1snr")]);
-			W2_snr = toDouble(values[columns.get("w2snr")]);
-			W3_snr = toDouble(values[columns.get("w3snr")]);
-			W4_snr = toDouble(values[columns.get("w4snr")]);
-			ra_pm = toDouble(values[columns.get("ra_pm")]);
-			dec_pm = toDouble(values[columns.get("dec_pm")]);
-			pmra = toDouble(values[columns.get("pmra")]);
-			pmra_err = toDouble(values[columns.get("sigpmra")]);
-			pmdec = toDouble(values[columns.get("pmdec")]);
-			pmdec_err = toDouble(values[columns.get("sigpmdec")]);
-			cc_flags = values[columns.get("cc_flags")];
-			ext_flg = toInteger(values[columns.get("ext_flg")]);
-			var_flg = values[columns.get("var_flg")];
-			ph_qual = values[columns.get("ph_qual")];
-			Jmag = toDouble(values[columns.get("j_m_2mass")]);
-			J_err = toDouble(values[columns.get("j_msig_2mass")]);
-			Hmag = toDouble(values[columns.get("h_m_2mass")]);
-			H_err = toDouble(values[columns.get("h_msig_2mass")]);
-			Kmag = toDouble(values[columns.get("k_m_2mass")]);
-			K_err = toDouble(values[columns.get("k_msig_2mass")]);
-		}
+		replaceNanValuesByZero(values);
+		sourceId = values[columns.get("designation")];
+		ra = toDouble(values[columns.get("ra")]);
+		dec = toDouble(values[columns.get("dec")]);
+		W1mag = toDouble(values[columns.get("w1mpro")]);
+		W1_err = toDouble(values[columns.get("w1sigmpro")]);
+		W2mag = toDouble(values[columns.get("w2mpro")]);
+		W2_err = toDouble(values[columns.get("w2sigmpro")]);
+		W3mag = toDouble(values[columns.get("w3mpro")]);
+		W3_err = toDouble(values[columns.get("w3sigmpro")]);
+		W4mag = toDouble(values[columns.get("w4mpro")]);
+		W4_err = toDouble(values[columns.get("w4sigmpro")]);
+		W1_snr = toDouble(values[columns.get("w1snr")]);
+		W2_snr = toDouble(values[columns.get("w2snr")]);
+		W3_snr = toDouble(values[columns.get("w3snr")]);
+		W4_snr = toDouble(values[columns.get("w4snr")]);
+		ra_pm = toDouble(values[columns.get("ra_pm")]);
+		dec_pm = toDouble(values[columns.get("dec_pm")]);
+		pmra = toDouble(values[columns.get("pmra")]);
+		pmra_err = toDouble(values[columns.get("sigpmra")]);
+		pmdec = toDouble(values[columns.get("pmdec")]);
+		pmdec_err = toDouble(values[columns.get("sigpmdec")]);
+		cc_flags = values[columns.get("cc_flags")];
+		ext_flg = toInteger(values[columns.get("ext_flg")]);
+		var_flg = values[columns.get("var_flg")];
+		ph_qual = values[columns.get("ph_qual")];
+		Jmag = toDouble(values[columns.get("j_m_2mass")]);
+		J_err = toDouble(values[columns.get("j_msig_2mass")]);
+		Hmag = toDouble(values[columns.get("h_m_2mass")]);
+		H_err = toDouble(values[columns.get("h_msig_2mass")]);
+		Kmag = toDouble(values[columns.get("k_m_2mass")]);
+		K_err = toDouble(values[columns.get("k_msig_2mass")]);
 	}
 
 	public static String createToolTip_cc_flags() {
@@ -340,50 +311,7 @@ public class AllWiseCatalogEntry implements CatalogEntry, Extinction {
 
 	@Override
 	public String getCatalogQueryUrl() {
-		if (isVizierTAP()) {
-			return createVizieRUrl(ra, dec, searchRadius / DEG_ARCSEC, "II/328/allwise", "RAJ2000", "DEJ2000");
-		} else {
-			return NOIRLAB_TAP_URL + encodeQuery(createAltCatalogQuery());
-		}
-	}
-
-	private String createAltCatalogQuery() {
-		StringBuilder query = new StringBuilder();
-		addRow(query, "SELECT designation,");
-		addRow(query, "       ra,");
-		addRow(query, "       dec,");
-		addRow(query, "       w1mpro,");
-		addRow(query, "       w1sigmpro,");
-		addRow(query, "       w2mpro,");
-		addRow(query, "       w2sigmpro,");
-		addRow(query, "       w3mpro,");
-		addRow(query, "       w3sigmpro,");
-		addRow(query, "       w4mpro,");
-		addRow(query, "       w4sigmpro,");
-		addRow(query, "       w1snr,");
-		addRow(query, "       w2snr,");
-		addRow(query, "       w3snr,");
-		addRow(query, "       w4snr,");
-		addRow(query, "       ra_pm,");
-		addRow(query, "       dec_pm,");
-		addRow(query, "       pmra,");
-		addRow(query, "       sigpmra,");
-		addRow(query, "       pmdec,");
-		addRow(query, "       sigpmdec,");
-		addRow(query, "       cc_flags,");
-		addRow(query, "       ext_flg,");
-		addRow(query, "       var_flg,");
-		addRow(query, "       ph_qual,");
-		addRow(query, "       j_m_2mass,");
-		addRow(query, "       j_msig_2mass,");
-		addRow(query, "       h_m_2mass,");
-		addRow(query, "       h_msig_2mass,");
-		addRow(query, "       k_m_2mass,");
-		addRow(query, "       k_msig_2mass");
-		addRow(query, "FROM   allwise.source");
-		addRow(query,
-				"WHERE  't'=q3c_radial_query(ra, dec, " + ra + ", " + dec + ", " + searchRadius / DEG_ARCSEC + ")");
-		return query.toString();
+		return createIrsaTapUrl(this, "allwise_p3as_psd", IRSA_COLUMNS, "");
 	}
 
 	@Override
@@ -627,12 +555,12 @@ public class AllWiseCatalogEntry implements CatalogEntry, Extinction {
 
 	@Override
 	public double getPmra() {
-		return 0;
+		return pmra;
 	}
 
 	@Override
 	public double getPmdec() {
-		return 0;
+		return pmdec;
 	}
 
 	@Override
@@ -647,7 +575,7 @@ public class AllWiseCatalogEntry implements CatalogEntry, Extinction {
 
 	@Override
 	public double getTotalProperMotion() {
-		return 0;
+		return Math.hypot(pmra, pmdec);
 	}
 
 	public double getRa_pm() {

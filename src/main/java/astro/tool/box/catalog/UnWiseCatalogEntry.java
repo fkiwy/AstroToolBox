@@ -15,11 +15,14 @@ import static astro.tool.box.util.Comparators.getDoubleComparator;
 import static astro.tool.box.util.Comparators.getStringComparator;
 import static astro.tool.box.util.Constants.*;
 import static astro.tool.box.util.ConversionFactors.DEG_ARCSEC;
-import static astro.tool.box.util.MiscUtils.*;
+import static astro.tool.box.util.MiscUtils.replaceNanValuesByZero;
+import static astro.tool.box.util.ServiceHelper.createIrsaTapUrl;
 
 public class UnWiseCatalogEntry implements CatalogEntry, Extinction {
 
 	public static final String CATALOG_NAME = "unWISE";
+	private static final String IRSA_COLUMNS = "unwise_objid,ra,dec,flux_1,flux_2,dflux_1,dflux_2,"
+			+ "qf_1,qf_2,flags_unwise_1,flags_unwise_2,flags_info_1,flags_info_2";
 	private final List<CatalogElement> catalogElements = new ArrayList<>();
 	// Unique object id
 	private String unwise_objid;
@@ -31,20 +34,20 @@ public class UnWiseCatalogEntry implements CatalogEntry, Extinction {
 	private double mag_w1_vg;
 	// W2 magnitude (Vega)
 	private double mag_w2_vg;
-	// W1-W2 color (Vega)
-	private double w1_w2_vg;
+	private double w1Error;
+	private double w2Error;
 	// quality factor for W1
-	private double qf_w1;
+	private String qf_w1;
 	// quality factor for W2
-	private double qf_w2;
+	private String qf_w2;
 	// unWISE Coadd flags at central pixel for W1
-	private int flags_unwise_w1;
+	private String flags_unwise_w1;
 	// unWISE Coadd flags at central pixel for W2
-	private int flags_unwise_w2;
+	private String flags_unwise_w2;
 	// Additional informational flags at central pixel for W1
-	private int flags_info_w1;
+	private String flags_info_w1;
 	// Additional informational flags at central pixel for W2
-	private int flags_info_w2;
+	private String flags_info_w2;
 	// Right ascension used for distance calculation
 	private double targetRa;
 	// Declination used for distance calculation
@@ -71,15 +74,28 @@ public class UnWiseCatalogEntry implements CatalogEntry, Extinction {
 		unwise_objid = values[columns.get("unwise_objid")];
 		ra = toDouble(values[columns.get("ra")]);
 		dec = toDouble(values[columns.get("dec")]);
-		mag_w1_vg = toDouble(values[columns.get("mag_w1_vg")]);
-		mag_w2_vg = toDouble(values[columns.get("mag_w2_vg")]);
-		w1_w2_vg = toDouble(values[columns.get("w1_w2_vg")]);
-		qf_w1 = toDouble(values[columns.get("qf_w1")]);
-		qf_w2 = toDouble(values[columns.get("qf_w2")]);
-		flags_unwise_w1 = toInteger(values[columns.get("flags_unwise_w1")]);
-		flags_unwise_w2 = toInteger(values[columns.get("flags_unwise_w2")]);
-		flags_info_w1 = toInteger(values[columns.get("flags_info_w1")]);
-		flags_info_w2 = toInteger(values[columns.get("flags_info_w2")]);
+		double flux1 = toDouble(values[columns.get("flux_1")]);
+		mag_w1_vg = vegaMagnitude(flux1);
+		w1Error = magnitudeError(flux1, toDouble(values[columns.get("dflux_1")]));
+		double flux2 = toDouble(values[columns.get("flux_2")]);
+		mag_w2_vg = vegaMagnitude(flux2);
+		w2Error = magnitudeError(flux2, toDouble(values[columns.get("dflux_2")]));
+		qf_w1 = values[columns.get("qf_1")];
+		qf_w2 = values[columns.get("qf_2")];
+		flags_unwise_w1 = values[columns.get("flags_unwise_1")];
+		flags_unwise_w2 = values[columns.get("flags_unwise_2")];
+		flags_info_w1 = values[columns.get("flags_info_1")];
+		flags_info_w2 = values[columns.get("flags_info_2")];
+	}
+
+	// Native Vega nanomaggies, per https://catalog.unwise.me/catalogs.html#absolute
+	private static double vegaMagnitude(double flux) {
+		return flux > 0 && Double.isFinite(flux) ? 22.5 - 2.5 * Math.log10(flux) : 0;
+	}
+
+	// First-order propagation of the catalog's statistical flux uncertainty.
+	private static double magnitudeError(double flux, double error) {
+		return flux > 0 && error > 0 ? 2.5 / Math.log(10) * error / flux : 0;
 	}
 
 	@Override
@@ -98,20 +114,22 @@ public class UnWiseCatalogEntry implements CatalogEntry, Extinction {
 				new CatalogElement("W1 (mag)", roundTo3DecNZ(mag_w1_vg), Alignment.RIGHT, getDoubleComparator(), true));
 		catalogElements.add(
 				new CatalogElement("W2 (mag)", roundTo3DecNZ(mag_w2_vg), Alignment.RIGHT, getDoubleComparator(), true));
-		catalogElements.add(new CatalogElement("quality factor W1", roundTo3DecNZLZ(qf_w1), Alignment.RIGHT,
+		catalogElements.add(new CatalogElement("quality factor W1", qf_w1, Alignment.RIGHT,
 				getDoubleComparator()));
-		catalogElements.add(new CatalogElement("quality factor W2", roundTo3DecNZLZ(qf_w2), Alignment.RIGHT,
+		catalogElements.add(new CatalogElement("quality factor W2", qf_w2, Alignment.RIGHT,
 				getDoubleComparator()));
-		catalogElements.add(new CatalogElement("coadd flags W1", String.valueOf(flags_unwise_w1), Alignment.RIGHT,
+		catalogElements.add(new CatalogElement("coadd flags W1", flags_unwise_w1, Alignment.RIGHT,
 				getDoubleComparator()));
-		catalogElements.add(new CatalogElement("coadd flags W2", String.valueOf(flags_unwise_w2), Alignment.RIGHT,
+		catalogElements.add(new CatalogElement("coadd flags W2", flags_unwise_w2, Alignment.RIGHT,
 				getDoubleComparator()));
-		catalogElements.add(new CatalogElement("info flags W1", String.valueOf(flags_info_w1), Alignment.RIGHT,
+		catalogElements.add(new CatalogElement("info flags W1", flags_info_w1, Alignment.RIGHT,
 				getDoubleComparator()));
-		catalogElements.add(new CatalogElement("info flags W2", String.valueOf(flags_info_w2), Alignment.RIGHT,
+		catalogElements.add(new CatalogElement("info flags W2", flags_info_w2, Alignment.RIGHT,
 				getDoubleComparator()));
 		catalogElements.add(
-				new CatalogElement("W1-W2", roundTo3DecNZ(w1_w2_vg), Alignment.RIGHT, getDoubleComparator(), true));
+				new CatalogElement("W1-W2", roundTo3DecNZ(getW1_w2_vg()), Alignment.RIGHT, getDoubleComparator(), true));
+		catalogElements.add(new CatalogElement("W1 stat. err", roundTo3DecNZ(w1Error), Alignment.RIGHT, getDoubleComparator()));
+		catalogElements.add(new CatalogElement("W2 stat. err", roundTo3DecNZ(w2Error), Alignment.RIGHT, getDoubleComparator()));
 	}
 
 	@Override
@@ -150,41 +168,22 @@ public class UnWiseCatalogEntry implements CatalogEntry, Extinction {
 
 	@Override
 	public String getCatalogQueryUrl() {
-		return NOIRLAB_TAP_URL + encodeQuery(createCatalogQuery());
-	}
-
-	private String createCatalogQuery() {
-		StringBuilder query = new StringBuilder();
-		addRow(query, "SELECT unwise_objid,");
-		addRow(query, "       ra,");
-		addRow(query, "       dec,");
-		addRow(query, "       mag_w1_vg,");
-		addRow(query, "       mag_w2_vg,");
-		addRow(query, "       w1_w2_vg,");
-		addRow(query, "       qf_w1,");
-		addRow(query, "       qf_w2,");
-		addRow(query, "       flags_unwise_w1,");
-		addRow(query, "       flags_unwise_w2,");
-		addRow(query, "       flags_info_w1,");
-		addRow(query, "       flags_info_w2");
-		addRow(query, "FROM   unwise_dr1.object");
-		addRow(query,
-				"WHERE  't'=q3c_radial_query(ra, dec, " + ra + ", " + dec + ", " + searchRadius / DEG_ARCSEC + ")");
-		return query.toString();
+		return createIrsaTapUrl(this, "unwise_2019", IRSA_COLUMNS, "\"PRIMARY\"=1");
 	}
 
 	@Override
 	public String[] getColumnValues() {
 		String columnValues = roundTo3DecLZ(getTargetDistance()) + "," + unwise_objid + "," + roundTo7Dec(ra) + ","
 				+ roundTo7Dec(dec) + "," + roundTo3Dec(mag_w1_vg) + "," + roundTo3Dec(mag_w2_vg) + ","
-				+ roundTo3DecLZ(qf_w1) + "," + roundTo3DecLZ(qf_w2) + "," + flags_unwise_w1 + "," + flags_unwise_w2
-				+ "," + flags_info_w1 + "," + flags_info_w2 + "," + roundTo3Dec(w1_w2_vg);
+				+ qf_w1 + "," + qf_w2 + "," + flags_unwise_w1 + "," + flags_unwise_w2
+				+ "," + flags_info_w1 + "," + flags_info_w2 + "," + roundTo3Dec(getW1_w2_vg())
+				+ "," + roundTo3Dec(w1Error) + "," + roundTo3Dec(w2Error);
 		return columnValues.split(",", -1);
 	}
 
 	@Override
 	public String[] getColumnTitles() {
-		String columnTitles = "dist (arcsec),source id,ra,dec,W1 (mag),W2 (mag),qual. fact. W1,qual. fact. W2,coadd flags W1,coadd flags W2,info flags W1,info flags W2,W1-W2";
+		String columnTitles = "dist (arcsec),source id,ra,dec,W1 (mag),W2 (mag),qual. fact. W1,qual. fact. W2,coadd flags W1,coadd flags W2,info flags W1,info flags W2,W1-W2,W1 stat. err,W2 stat. err";
 		return columnTitles.split(",", -1);
 	}
 
@@ -201,15 +200,15 @@ public class UnWiseCatalogEntry implements CatalogEntry, Extinction {
 	@Override
 	public Map<Band, NumberPair> getBands() {
 		Map<Band, NumberPair> bands = new LinkedHashMap<>();
-		bands.put(Band.W1, new NumberPair(mag_w1_vg, 0.1));
-		bands.put(Band.W2, new NumberPair(mag_w2_vg, 0.1));
+		bands.put(Band.W1, new NumberPair(mag_w1_vg, w1Error));
+		bands.put(Band.W2, new NumberPair(mag_w2_vg, w2Error));
 		return bands;
 	}
 
 	@Override
 	public Map<Color, Double> getColors(boolean toVega) {
 		Map<Color, Double> colors = new LinkedHashMap<>();
-		colors.put(Color.W1_W2, w1_w2_vg);
+		colors.put(Color.W1_W2, getW1_w2_vg());
 		return colors;
 	}
 
@@ -362,7 +361,7 @@ public class UnWiseCatalogEntry implements CatalogEntry, Extinction {
 	}
 
 	public double getW1_w2_vg() {
-		return w1_w2_vg;
+		return mag_w1_vg == 0 || mag_w2_vg == 0 ? 0 : mag_w1_vg - mag_w2_vg;
 	}
 
 	public double getW1mag() {

@@ -2,6 +2,21 @@
 
 Scope covers the 16 entries registered in [ToolboxHelper](src/main/java/astro/tool/box/main/ToolboxHelper.java) at dddde6a2 and the additional [catalog classes](src/main/java/astro/tool/box/catalog). The counts below assume both VizieR and NOIRLab are unavailable.
 
+## IRSA catalog replacements
+
+All four catalogs now use [IRSA TAP](https://irsa.ipac.caltech.edu/TAP) independently of the VizieR/Other preference. That setting still controls Gaia DR3 and DES. The IRSA TAP read timeout is 60 seconds.
+
+| Catalog | IRSA table | Mapping |
+|---|---|---|
+| AllWISE | `allwise_p3as_psd` | Apparent motions are already in mas/yr. Preserve flags and 2MASS links. |
+| CatWISE2020 | `catwise_2020` | Convert motion and parallax values and errors from arcseconds to mas. Divide the motion threshold by 1000 for TAP. |
+| 2MASS PSC | `fp_psc` | Use xdate for the observing date and cmsig for the three band uncertainties. |
+| unWISE | `unwise_2019` | Restrict to primary coadd rows with `"PRIMARY"=1`. Retain single-band sources. |
+
+[unWISE calibration](https://catalog.unwise.me/catalogs.html#absolute) uses native Vega magnitudes 22.5 − 2.5 log₁₀(flux) without optional AllWISE offsets. Nonpositive fluxes do not produce magnitudes. W1−W2 requires both bands. Statistical errors are estimated by first-order propagation of dflux. They do not include calibration systematics and are less reliable at low signal-to-noise.
+
+Live checks used the Java-generated URLs at (269.452°, −24.3°) with a 28.8″ radius. The Java parsers read 6 AllWISE, 12 CatWISE2020, 30 2MASS and 22 unWISE rows. The CatWISE motion query returned 9 rows at ≥30 mas/yr. Offline fixture samples are in src/test/resources/irsa-*.csv.
+
 ## Implemented release changes
 
 * **Gaia DR4 replaces DR2.** [ESA’s DR4 overview](https://www.cosmos.esa.int/web/gaia/dr4) confirms epoch J2017.5. The ESA query selects 41 main-table fields and eight optional fields from a left join to `gaiadr4.ap_xp`. The app retries a DR4 HTTP 503 as an asynchronous job. DR3 remains separate. Flux signal-to-noise ratios give first-order magnitude errors. BP−G and G−RP are derived. The tentative parallax bias is displayed separately. FLAME supplies radius, luminosity, mass and flags where available. ESP-UCD temperature, uncertainty, quality flags and youth index remain separate from the main temperature estimate.

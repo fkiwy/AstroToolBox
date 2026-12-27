@@ -2,6 +2,7 @@ package astro.tool.box.service;
 
 import astro.tool.box.catalog.*;
 import astro.tool.box.container.Overlays;
+import astro.tool.box.enumeration.Band;
 
 import com.sun.net.httpserver.HttpServer;
 import astro.tool.box.util.ServiceHelper;
@@ -67,6 +68,7 @@ public class CatalogReleaseTest {
 		assert field(entry.copy(), "ESP-UCD youth index").equals("0.6");
 		assert field(entry, "FLAME radius (Rsun)").isEmpty();
 		testGaiaCatalogs();
+		testIrsaCatalogs();
 		testAsync(result);
 		Overlays overlays = new Overlays();
 		overlays.deserialize("GAIADR2,PM_GAIA_DR2");
@@ -75,6 +77,62 @@ public class CatalogReleaseTest {
 
 	private static String field(CatalogEntry entry, String name) {
 		return entry.getColumnValues()[java.util.Arrays.asList(entry.getColumnTitles()).indexOf(name)];
+	}
+
+	private static String irsaQuery(CatalogEntry catalog, String table) {
+		catalog.setRa(269.452);
+		catalog.setDec(-24.3);
+		catalog.setSearchRadius(28.8);
+		String url = URLDecoder.decode(catalog.getCatalogQueryUrl(), StandardCharsets.UTF_8);
+		assert url.startsWith("https://irsa.ipac.caltech.edu/TAP/sync?");
+		assert url.contains(" FROM " + table + " WHERE ");
+		assert url.contains("CIRCLE('ICRS',269.452,-24.3,0.008)");
+		return url;
+	}
+
+	private static void testIrsaCatalogs() throws IOException {
+		var all = new AllWiseCatalogEntry();
+		irsaQuery(all, "allwise_p3as_psd");
+		var wise = fixture("irsa-AllWise", all).get(0);
+		assert wise.getPmra() == -945 && wise.getPmdec() == -1184;
+		assert field(wise, "cc flags").equals("hdhd");
+
+		var cat = new CatWiseCatalogEntry();
+		irsaQuery(cat, "catwise_2020");
+		cat.setTpm(30);
+		String query = URLDecoder.decode(cat.getMotionQueryUrl(), StandardCharsets.UTF_8);
+		assert query.contains("FROM catwise_2020") && query.endsWith("SQRT(pmra * pmra + pmdec * pmdec) >= 0.03");
+		var motion = fixture("irsa-CatWise", cat);
+		assert Math.abs(motion.get(0).getPmra() - 4.81) < 1e-8;
+		assert field(motion.get(0), "ab flags").equals("00");
+		assert Double.parseDouble(field(motion.get(0), "plx PM desc-asc (mas)")) == 255;
+		assert motion.get(0).getTotalProperMotion() < 30 && motion.get(1).getTotalProperMotion() > 30;
+
+		var psc = new TwoMassCatalogEntry();
+		assert irsaQuery(psc, "fp_psc").contains("xdate");
+		var mass = (TwoMassCatalogEntry) fixture("irsa-TwoMass", psc).get(0);
+		assert mass.getObsDate().toLocalDate().toString().equals("1998-07-16");
+		assert mass.getJmag() == 15.184 && mass.getJ_err() == 0.077;
+
+		var unwise = new UnWiseCatalogEntry();
+		assert irsaQuery(unwise, "unwise_2019").endsWith("AND \"PRIMARY\"=1");
+		var rows = fixture("irsa-UnWise", unwise);
+		assert field(rows.get(0), "W1 (mag)").isEmpty() && field(rows.get(0), "W1-W2").isEmpty();
+		assert field(rows.get(1), "info flags W2").isEmpty();
+		var both = (UnWiseCatalogEntry) rows.get(2);
+		assert Math.abs(both.getW1mag() - (22.5 - 2.5 * Math.log10(6254.4))) < 1e-8;
+		assert Math.abs(both.getW1_w2_vg() - 2.5 * Math.log10(8658.5 / 6254.4)) < 1e-8;
+		assert Math.abs(both.getBands().get(Band.W1).y() - 1.0857362 * 43.925 / 6254.4) < 1e-8;
+		String csv = Files.readString(Path.of("src/test/resources/irsa-UnWise.csv"));
+		var invalid = ServiceHelper.transformResponseToCatalogEntries(csv.replace("6.2544e+03", "-1"), unwise);
+		assert field(invalid.get(2), "W1-W2").isEmpty();
+		assert ServiceHelper.transformResponseToCatalogEntries(csv.lines().findFirst().orElseThrow(), unwise).isEmpty();
+		try {
+			ServiceHelper.transformResponseToCatalogEntries("<VOTABLE/>", unwise);
+			throw new AssertionError("TAP error accepted as an empty result");
+		} catch (IOException expected) {
+			assert expected.getMessage().contains("CSV");
+		}
 	}
 
 	private static void testGaiaCatalogs() throws IOException {

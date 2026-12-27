@@ -15,11 +15,16 @@ import static astro.tool.box.util.Comparators.getStringComparator;
 import static astro.tool.box.util.Constants.*;
 import static astro.tool.box.util.ConversionFactors.ARCSEC_MAS;
 import static astro.tool.box.util.ConversionFactors.DEG_ARCSEC;
-import static astro.tool.box.util.MiscUtils.*;
+import static astro.tool.box.util.MiscUtils.replaceNanValuesByZero;
+import static astro.tool.box.util.ServiceHelper.createIrsaTapUrl;
 
 public class CatWiseCatalogEntry implements CatalogEntry, ProperMotionQuery, ProperMotionCatalog, Artifact, Extinction {
 
 	public static final String CATALOG_NAME = "CatWISE2020";
+	private static final String IRSA_COLUMNS = "source_name,ra,dec,w1mpro_pm,w1sigmpro_pm,w2mpro_pm,w2sigmpro_pm,"
+			+ "w1snr_pm,w2snr_pm,meanobsmjd,ra_pm,dec_pm,pmra,pmdec,"
+			+ "sigpmra,sigpmdec,par_pm,par_pmsig,par_stat,par_sigma,cc_flags,"
+			+ "ab_flags";
 	private final List<CatalogElement> catalogElements = new ArrayList<>();
 	// Unique WISE source designation
 	private String sourceId;
@@ -89,54 +94,29 @@ public class CatWiseCatalogEntry implements CatalogEntry, ProperMotionQuery, Pro
 	public CatWiseCatalogEntry(Map<String, Integer> columns, String[] values) {
 		this.columns = columns;
 		this.values = values;
-		if (isVizierTAP()) {
-			sourceId = values[columns.get("Name")];
-			ra = toDouble(values[columns.get("RA_ICRS")]);
-			dec = toDouble(values[columns.get("DE_ICRS")]);
-			W1mag = toDouble(values[columns.get("W1mproPM")]);
-			W1_err = toDouble(values[columns.get("e_W1mproPM")]);
-			W2mag = toDouble(values[columns.get("W2mproPM")]);
-			W2_err = toDouble(values[columns.get("e_W2mproPM")]);
-			W1_snr = toDouble(values[columns.get("snrW1pm")]);
-			W2_snr = toDouble(values[columns.get("snrW2pm")]);
-			meanObsMJD = toDouble(values[columns.get("MJD")]);
-			ra_pm = toDouble(values[columns.get("RAPMdeg")]);
-			dec_pm = toDouble(values[columns.get("DEPMdeg")]);
-			pmra = toDouble(values[columns.get("pmRA")]) * ARCSEC_MAS;
-			pmdec = toDouble(values[columns.get("pmDE")]) * ARCSEC_MAS;
-			pmra_err = toDouble(values[columns.get("e_pmRA")]) * ARCSEC_MAS;
-			pmdec_err = toDouble(values[columns.get("e_pmDE")]) * ARCSEC_MAS;
-			par_pm = toDouble(values[columns.get("plx1")]) * ARCSEC_MAS;
-			par_pmsig = toDouble(values[columns.get("e_plx1")]) * ARCSEC_MAS;
-			par_stat = toDouble(values[columns.get("plx2")]) * ARCSEC_MAS;
-			par_sigma = toDouble(values[columns.get("e_plx2")]) * ARCSEC_MAS;
-			cc_flags = values[columns.get("ccf")];
-			ab_flags = values[columns.get("abf")];
-		} else {
-			replaceNanValuesByZero(values);
-			sourceId = values[columns.get("source_name")];
-			ra = toDouble(values[columns.get("ra")]);
-			dec = toDouble(values[columns.get("dec")]);
-			W1mag = toDouble(values[columns.get("w1mpro_pm")]);
-			W1_err = toDouble(values[columns.get("w1sigmpro_pm")]);
-			W2mag = toDouble(values[columns.get("w2mpro_pm")]);
-			W2_err = toDouble(values[columns.get("w2sigmpro_pm")]);
-			W1_snr = toDouble(values[columns.get("w1snr_pm")]);
-			W2_snr = toDouble(values[columns.get("w2snr_pm")]);
-			meanObsMJD = toDouble(values[columns.get("meanobsmjd")]);
-			ra_pm = toDouble(values[columns.get("ra_pm")]);
-			dec_pm = toDouble(values[columns.get("dec_pm")]);
-			pmra = toDouble(values[columns.get("pmra")]) * ARCSEC_MAS;
-			pmdec = toDouble(values[columns.get("pmdec")]) * ARCSEC_MAS;
-			pmra_err = toDouble(values[columns.get("sigpmra")]) * ARCSEC_MAS;
-			pmdec_err = toDouble(values[columns.get("sigpmdec")]) * ARCSEC_MAS;
-			par_pm = toDouble(values[columns.get("par_pm")]) * ARCSEC_MAS;
-			par_pmsig = toDouble(values[columns.get("par_pmsig")]) * ARCSEC_MAS;
-			par_stat = toDouble(values[columns.get("par_stat")]) * ARCSEC_MAS;
-			par_sigma = toDouble(values[columns.get("par_sigma")]) * ARCSEC_MAS;
-			cc_flags = values[columns.get("cc_flags")];
-			ab_flags = values[columns.get("ab_flags")];
-		}
+		replaceNanValuesByZero(values);
+		sourceId = values[columns.get("source_name")];
+		ra = toDouble(values[columns.get("ra")]);
+		dec = toDouble(values[columns.get("dec")]);
+		W1mag = toDouble(values[columns.get("w1mpro_pm")]);
+		W1_err = toDouble(values[columns.get("w1sigmpro_pm")]);
+		W2mag = toDouble(values[columns.get("w2mpro_pm")]);
+		W2_err = toDouble(values[columns.get("w2sigmpro_pm")]);
+		W1_snr = toDouble(values[columns.get("w1snr_pm")]);
+		W2_snr = toDouble(values[columns.get("w2snr_pm")]);
+		meanObsMJD = toDouble(values[columns.get("meanobsmjd")]);
+		ra_pm = toDouble(values[columns.get("ra_pm")]);
+		dec_pm = toDouble(values[columns.get("dec_pm")]);
+		pmra = toDouble(values[columns.get("pmra")]) * ARCSEC_MAS;
+		pmdec = toDouble(values[columns.get("pmdec")]) * ARCSEC_MAS;
+		pmra_err = toDouble(values[columns.get("sigpmra")]) * ARCSEC_MAS;
+		pmdec_err = toDouble(values[columns.get("sigpmdec")]) * ARCSEC_MAS;
+		par_pm = toDouble(values[columns.get("par_pm")]) * ARCSEC_MAS;
+		par_pmsig = toDouble(values[columns.get("par_pmsig")]) * ARCSEC_MAS;
+		par_stat = toDouble(values[columns.get("par_stat")]) * ARCSEC_MAS;
+		par_sigma = toDouble(values[columns.get("par_sigma")]) * ARCSEC_MAS;
+		cc_flags = values[columns.get("cc_flags")];
+		ab_flags = values[columns.get("ab_flags")];
 	}
 
 	@Override
@@ -224,95 +204,14 @@ public class CatWiseCatalogEntry implements CatalogEntry, ProperMotionQuery, Pro
 
 	@Override
 	public String getCatalogQueryUrl() {
-		if (isVizierTAP()) {
-			return VIZIER_TAP_URL + encodeQuery(createCatalogQuery());
-		} else {
-			return NOIRLAB_TAP_URL + encodeQuery(createAltCatalogQuery());
-		}
+		return createIrsaTapUrl(this, "catwise_2020", IRSA_COLUMNS, "");
 	}
 
 	@Override
 	public String getMotionQueryUrl() {
-		if (isVizierTAP()) {
-			return VIZIER_TAP_URL + encodeQuery(createProperMotionQuery());
-		} else {
-			return NOIRLAB_TAP_URL + encodeQuery(createAltProperMotionQuery());
-		}
-	}
-
-	private String createCatalogQuery() {
-		StringBuilder query = new StringBuilder();
-		addRow(query, "SELECT Name,");
-		addRow(query, "       RA_ICRS,");
-		addRow(query, "       DE_ICRS,");
-		addRow(query, "       W1mproPM,");
-		addRow(query, "       e_W1mproPM,");
-		addRow(query, "       W2mproPM,");
-		addRow(query, "       e_W2mproPM,");
-		addRow(query, "       snrW1pm,");
-		addRow(query, "       snrW2pm,");
-		addRow(query, "       MJD,");
-		addRow(query, "       RAPMdeg,");
-		addRow(query, "       DEPMdeg,");
-		addRow(query, "       pmRA,");
-		addRow(query, "       pmDE,");
-		addRow(query, "       e_pmRA,");
-		addRow(query, "       e_pmDE,");
-		addRow(query, "       plx1,");
-		addRow(query, "       e_plx1,");
-		addRow(query, "       plx2,");
-		addRow(query, "       e_plx2,");
-		addRow(query, "       ccf,");
-		addRow(query, "       abf");
-		addRow(query, "FROM   \"II/365/catwise\"");
-		addRow(query, "WHERE  1=CONTAINS(POINT('ICRS', RA_ICRS, DE_ICRS), CIRCLE('ICRS', " + ra + ", " + dec + ", "
-				+ searchRadius / DEG_ARCSEC + "))");
-		return query.toString();
-	}
-
-	private String createProperMotionQuery() {
-		StringBuilder query = new StringBuilder();
-		addRow(query, createCatalogQuery());
-		addRow(query, "AND    SQRT(pmRA * pmRA + pmDE * pmDE) >= " + tpm / ARCSEC_MAS);
-		return query.toString();
-	}
-
-	private String createAltCatalogQuery() {
-		StringBuilder query = new StringBuilder();
-		addRow(query, "SELECT source_name,");
-		addRow(query, "       ra,");
-		addRow(query, "       dec,");
-		addRow(query, "       w1mpro_pm,");
-		addRow(query, "       w1sigmpro_pm,");
-		addRow(query, "       w2mpro_pm,");
-		addRow(query, "       w2sigmpro_pm,");
-		addRow(query, "       w1snr_pm,");
-		addRow(query, "       w2snr_pm,");
-		addRow(query, "       meanobsmjd,");
-		addRow(query, "       ra_pm,");
-		addRow(query, "       dec_pm,");
-		addRow(query, "       pmra,");
-		addRow(query, "       pmdec,");
-		addRow(query, "       sigpmra,");
-		addRow(query, "       sigpmdec,");
-		addRow(query, "       par_pm,");
-		addRow(query, "       par_pmsig,");
-		addRow(query, "       par_stat,");
-		addRow(query, "       par_sigma,");
-		addRow(query, "       cc_flags,");
-		addRow(query, "       ab_flags");
-		addRow(query, "FROM   catwise2020.main");
-		addRow(query,
-				"WHERE  't'=q3c_radial_query(ra, dec, " + ra + ", " + dec + ", " + searchRadius / DEG_ARCSEC + ")");
-		return query.toString();
-	}
-
-	private String createAltProperMotionQuery() {
-		StringBuilder query = new StringBuilder();
-		addRow(query, createAltCatalogQuery());
-		addRow(query, "AND    pmra <> 'NaN' AND pmdec <> 'NaN'");
-		addRow(query, "AND    SQRT(pmra * pmra + pmdec * pmdec) >= " + tpm / ARCSEC_MAS);
-		return query.toString();
+		// IRSA reports CatWISE motions in arcsec/yr. ATB accepts mas/yr.
+		return createIrsaTapUrl(this, "catwise_2020", IRSA_COLUMNS,
+				"SQRT(pmra * pmra + pmdec * pmdec) >= " + tpm / ARCSEC_MAS);
 	}
 
 	@Override

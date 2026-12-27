@@ -303,10 +303,10 @@ public class SettingsTab implements Tab {
 			themes.setSelectedItem(lookAndFeel);
 			globalSettings.add(themes);
 
-			globalSettings.add(new JLabel("TAP provider for AllWISE, CatWISE, ", SwingConstants.RIGHT));
-			globalSettings.add(new JLabel());
+			globalSettings.add(new JLabel("AllWISE, CatWISE, unWISE and 2MASS: ", SwingConstants.RIGHT));
+			globalSettings.add(new JLabel("IRSA"));
 
-			globalSettings.add(new JLabel("2MASS, Gaia DR3 and DES: ", SwingConstants.RIGHT));
+			globalSettings.add(new JLabel("TAP provider for Gaia DR3 and DES: ", SwingConstants.RIGHT));
 
 			JPanel radioPanel = new JPanel(new GridLayout(1, 2));
 			globalSettings.add(radioPanel);

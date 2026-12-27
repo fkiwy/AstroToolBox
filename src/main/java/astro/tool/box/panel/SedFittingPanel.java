@@ -679,8 +679,7 @@ public class SedFittingPanel extends JPanel {
 				sedCatalogs.put(Band.W1, unWiseEntry.getCatalogName());
 				sedCatalogs.put(Band.W2, unWiseEntry.getCatalogName());
 				addWiseReferences();
-				sedPhotometry.put(Band.W1, new NumberPair(unWiseEntry.getW1mag(), flux_error));
-				sedPhotometry.put(Band.W2, new NumberPair(unWiseEntry.getW2mag(), flux_error));
+				sedPhotometry.putAll(unWiseEntry.getBands());
 			}
 		}
 

@@ -16,12 +16,15 @@ import static astro.tool.box.function.NumericFunctions.*;
 import static astro.tool.box.util.Comparators.*;
 import static astro.tool.box.util.Constants.*;
 import static astro.tool.box.util.ConversionFactors.DEG_ARCSEC;
-import static astro.tool.box.util.MiscUtils.*;
-import static astro.tool.box.util.ServiceHelper.createVizieRUrl;
+import static astro.tool.box.util.MiscUtils.replaceNanValuesByZero;
+import static astro.tool.box.util.ServiceHelper.createIrsaTapUrl;
 
 public class TwoMassCatalogEntry implements CatalogEntry, Extinction {
 
 	public static final String CATALOG_NAME = "2MASS";
+	private static final String IRSA_COLUMNS = "designation,ra,dec,j_m,j_cmsig,h_m,h_cmsig,"
+			+ "k_m,k_cmsig,xdate,ph_qual,rd_flg,bl_flg,cc_flg,"
+			+ "gal_contam,mp_flg";
 
 	public static final String NEW_LINE = "<br/>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;";
 	private final List<CatalogElement> catalogElements = new ArrayList<>();
@@ -79,42 +82,23 @@ public class TwoMassCatalogEntry implements CatalogEntry, Extinction {
 	public TwoMassCatalogEntry(Map<String, Integer> columns, String[] values) {
 		this.columns = columns;
 		this.values = values;
-		if (isVizierTAP()) {
-			sourceId = values[columns.get("2MASS")];
-			ra = toDouble(values[columns.get("RAJ2000")]);
-			dec = toDouble(values[columns.get("DEJ2000")]);
-			Jmag = toDouble(values[columns.get("Jmag")]);
-			J_err = toDouble(values[columns.get("e_Jmag")]);
-			Hmag = toDouble(values[columns.get("Hmag")]);
-			H_err = toDouble(values[columns.get("e_Hmag")]);
-			Kmag = toDouble(values[columns.get("Kmag")]);
-			K_err = toDouble(values[columns.get("e_Kmag")]);
-			xdate = values[columns.get("Date")];
-			ph_qual = values[columns.get("Qflg")];
-			rd_flg = values[columns.get("Rflg")];
-			bl_flg = values[columns.get("Bflg")];
-			cc_flg = values[columns.get("Cflg")];
-			gal_contam = toInteger(values[columns.get("Xflg")]);
-			mp_flg = toInteger(values[columns.get("Aflg")]);
-		} else {
-			replaceNanValuesByZero(values);
-			sourceId = values[columns.get("designation")];
-			ra = toDouble(values[columns.get("ra")]);
-			dec = toDouble(values[columns.get("dec")]);
-			Jmag = toDouble(values[columns.get("j_m")]);
-			J_err = toDouble(values[columns.get("j_cmsig")]);
-			Hmag = toDouble(values[columns.get("h_m")]);
-			H_err = toDouble(values[columns.get("h_cmsig")]);
-			Kmag = toDouble(values[columns.get("k_m")]);
-			K_err = toDouble(values[columns.get("k_cmsig")]);
-			xdate = values[columns.get("date")];
-			ph_qual = values[columns.get("ph_qual")];
-			rd_flg = values[columns.get("rd_flg")];
-			bl_flg = values[columns.get("bl_flg")];
-			cc_flg = values[columns.get("cc_flg")];
-			gal_contam = toInteger(values[columns.get("gal_contam")]);
-			mp_flg = toInteger(values[columns.get("mp_flg")]);
-		}
+		replaceNanValuesByZero(values);
+		sourceId = values[columns.get("designation")];
+		ra = toDouble(values[columns.get("ra")]);
+		dec = toDouble(values[columns.get("dec")]);
+		Jmag = toDouble(values[columns.get("j_m")]);
+		J_err = toDouble(values[columns.get("j_cmsig")]);
+		Hmag = toDouble(values[columns.get("h_m")]);
+		H_err = toDouble(values[columns.get("h_cmsig")]);
+		Kmag = toDouble(values[columns.get("k_m")]);
+		K_err = toDouble(values[columns.get("k_cmsig")]);
+		xdate = values[columns.get("xdate")];
+		ph_qual = values[columns.get("ph_qual")];
+		rd_flg = values[columns.get("rd_flg")];
+		bl_flg = values[columns.get("bl_flg")];
+		cc_flg = values[columns.get("cc_flg")];
+		gal_contam = toInteger(values[columns.get("gal_contam")]);
+		mp_flg = toInteger(values[columns.get("mp_flg")]);
 	}
 
 	public static String createToolTip_ph_qual() {
@@ -330,35 +314,7 @@ public class TwoMassCatalogEntry implements CatalogEntry, Extinction {
 
 	@Override
 	public String getCatalogQueryUrl() {
-		if (isVizierTAP()) {
-			return createVizieRUrl(ra, dec, searchRadius / DEG_ARCSEC, "II/246/out", "RAJ2000", "DEJ2000");
-		} else {
-			return NOIRLAB_TAP_URL + encodeQuery(createAltCatalogQuery());
-		}
-	}
-
-	private String createAltCatalogQuery() {
-		StringBuilder query = new StringBuilder();
-		addRow(query, "SELECT designation,");
-		addRow(query, "       ra,");
-		addRow(query, "       dec,");
-		addRow(query, "       j_m,");
-		addRow(query, "       j_cmsig,");
-		addRow(query, "       h_m,");
-		addRow(query, "       h_cmsig,");
-		addRow(query, "       k_m,");
-		addRow(query, "       k_cmsig,");
-		addRow(query, "       date,");
-		addRow(query, "       ph_qual,");
-		addRow(query, "       rd_flg,");
-		addRow(query, "       bl_flg,");
-		addRow(query, "       cc_flg,");
-		addRow(query, "       gal_contam,");
-		addRow(query, "       mp_flg");
-		addRow(query, "FROM   twomass.psc");
-		addRow(query,
-				"WHERE  't'=q3c_radial_query(ra, dec, " + ra + ", " + dec + ", " + searchRadius / DEG_ARCSEC + ")");
-		return query.toString();
+		return createIrsaTapUrl(this, "fp_psc", IRSA_COLUMNS, "");
 	}
 
 	@Override

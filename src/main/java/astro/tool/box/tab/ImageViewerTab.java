@@ -5689,11 +5689,9 @@ public class ImageViewerTab implements Tab {
 			catalogEntry.setPixelRa(position.x());
 			catalogEntry.setPixelDec(position.y());
 			Artifact artifact = (Artifact) catalogEntry;
-			String ab_flags = artifact.getAb_flags();
-			String cc_flags = artifact.getCc_flags();
-			if (cc_flags.isEmpty()) {
-				cc_flags = "0000";
-			}
+			// IRSA may leave an artifact flag blank. Only the first two bands are drawn.
+			String ab_flags = artifact.getAb_flags() + "00";
+			String cc_flags = artifact.getCc_flags() + "00";
 			switch (wiseBand) {
 				case W1 -> {
 					ab_flags = ab_flags.substring(0, 1);
