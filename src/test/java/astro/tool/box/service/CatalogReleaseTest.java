@@ -44,6 +44,22 @@ public class CatalogReleaseTest {
 		assert field(dwarf, "teff He (K)").isEmpty();
 	}
 
+	private static void checkSsoDates() throws IOException {
+		String csv = Files.readString(Path.of("src/test/resources/neowise-sso.csv"));
+		for (String date : List.of("2456986.63092", "56986.13092", "", "0")) {
+			var entry = ServiceHelper.transformResponseToCatalogEntries(csv.replace("2456986.63092", date),
+					new SsoCatalogEntry()).get(0);
+			entry.loadCatalogElements();
+			String expected = date.isEmpty() || date.equals("0") ? "" : "2014-11-25 03:08:31";
+			assert entry.getColumnValues().length == entry.getColumnTitles().length;
+			assert field(entry, "type").equals("Asteroid, numbered");
+			assert field(entry, "perih. passage time").equals(expected);
+			assert field(entry, "observation time").equals("2013-12-16 15:48:46");
+			assert entry.getCatalogElements().stream().anyMatch(e ->
+					e.getName().equals("perih. passage time") && e.getValue().equals(expected));
+		}
+	}
+
 	private static void checkDes() throws IOException {
 		var des = new DesCatalogEntry();
 		des.setRa(0.125);
@@ -123,6 +139,7 @@ public class CatalogReleaseTest {
 	public static void main(String[] args) throws IOException {
 		checkUkidss();
 		checkDes();
+		checkSsoDates();
 		checkTessAndGaiaWd();
 		VhsCatalogEntry vhs = new VhsCatalogEntry();
 		vhs.setSearchRadius(72);

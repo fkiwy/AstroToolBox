@@ -22,6 +22,7 @@ import static astro.tool.box.util.ServiceHelper.createIrsaUrl;
 public class SsoCatalogEntry implements CatalogEntry {
 
 	public static final String CATALOG_NAME = "Solar System Objects";
+	private static final BigDecimal JD_TO_MJD_OFFSET = new BigDecimal("2400000.5");
 	private static final Map<String, String> TYPE_TABLE = new HashMap<>();
 
 	static {
@@ -63,8 +64,7 @@ public class SsoCatalogEntry implements CatalogEntry {
 	private double ecc;
 	// SSO orbital inclination (deg)
 	private double incl;
-	// SSO orbit perihelion passage time, modified Julian date (mjdate)
-	private double pertime;
+	private String perihelionTime;
 	// Modified Julian date of the mid-point of the observation of the frameset
 	// within which the FOV the SSO is predicted to fall (mjdate)
 	private LocalDateTime mjd;
@@ -117,7 +117,7 @@ public class SsoCatalogEntry implements CatalogEntry {
 		perdist = toDouble(values[columns.get("perdist")]);
 		ecc = toDouble(values[columns.get("ecc")]);
 		incl = toDouble(values[columns.get("incl")]);
-		pertime = toDouble(values[columns.get("pertime")]);
+		perihelionTime = formatPerihelionTime(values[columns.get("pertime")]);
 		mjd = convertMJDToDateTime(new BigDecimal(values[columns.get("mjd")]));
 		dra = toDouble(values[columns.get("dra")]);
 		ddec = toDouble(values[columns.get("ddec")]);
@@ -131,6 +131,21 @@ public class SsoCatalogEntry implements CatalogEntry {
 		dec = pdec;
 	}
 
+	private static String formatPerihelionTime(String value) {
+		if (value.isBlank()) {
+			return "";
+		}
+		BigDecimal date = new BigDecimal(value.trim());
+		if (date.signum() == 0) {
+			return "";
+		}
+		// IRSA documents MJD, but NEOWISE also returns full Julian dates for pertime.
+		if (date.compareTo(BigDecimal.valueOf(2_000_000)) >= 0) {
+			date = date.subtract(JD_TO_MJD_OFFSET);
+		}
+		return convertMJDToDateTime(date).format(DATE_TIME_FORMATTER);
+	}
+
 	@Override
 	public CatalogEntry copy() {
 		return new SsoCatalogEntry(columns, values);
@@ -142,7 +157,7 @@ public class SsoCatalogEntry implements CatalogEntry {
 				getDoubleComparator()));
 		catalogElements.add(new CatalogElement("object id", objectID, Alignment.LEFT, getStringComparator(), true));
 		catalogElements
-				.add(new CatalogElement("type", TYPE_TABLE.get(type), Alignment.LEFT, getStringComparator(), true));
+				.add(new CatalogElement("type", TYPE_TABLE.getOrDefault(type, type), Alignment.LEFT, getStringComparator(), true));
 		catalogElements
 				.add(new CatalogElement("predicted ra", roundTo7DecNZ(pra), Alignment.LEFT, getDoubleComparator()));
 		catalogElements
@@ -164,10 +179,9 @@ public class SsoCatalogEntry implements CatalogEntry {
 		catalogElements.add(
 				new CatalogElement("orbital incl. (deg)", roundTo3DecNZ(incl), Alignment.RIGHT, getDoubleComparator()));
 		catalogElements.add(new CatalogElement("perih. passage time",
-				convertMJDToDateTime(new BigDecimal(Double.toString(pertime))).format(DATE_TIME_FORMATTER),
-				Alignment.RIGHT, getDoubleComparator()));
+				perihelionTime, Alignment.RIGHT, getStringComparator()));
 		catalogElements.add(new CatalogElement("observation time", mjd.format(DATE_TIME_FORMATTER), Alignment.RIGHT,
-				getDoubleComparator()));
+				getStringComparator()));
 		catalogElements.add(new CatalogElement("dist. to predict ra (arcsec)", roundTo3DecNZ(dra), Alignment.LEFT,
 				getDoubleComparator()));
 		catalogElements.add(new CatalogElement("dist. to predict dec (arcsec)", roundTo3DecNZ(ddec), Alignment.LEFT,
@@ -223,13 +237,14 @@ public class SsoCatalogEntry implements CatalogEntry {
 
 	@Override
 	public String[] getColumnValues() {
-		String columnValues = roundTo3DecLZ(getTargetDistance()) + "," + objectID + "," + TYPE_TABLE.get(type) + ","
-				+ roundTo7Dec(pra) + "," + roundTo7Dec(pdec) + "," + roundTo3Dec(ppm) + "," + roundTo3Dec(theta) + ","
-				+ roundTo3Dec(rhelio) + "," + roundTo3Dec(amag) + "," + roundTo3Dec(vmag) + "," + roundTo3Dec(perdist)
-				+ "," + roundTo3Dec(ecc) + "," + roundTo3Dec(incl) + "," + roundTo3Dec(pertime) + ","
-				+ mjd.format(DATE_TIME_FORMATTER) + "," + roundTo3Dec(dra) + "," + roundTo3Dec(ddec) + ","
-				+ roundTo3Dec(W1mag) + "," + roundTo3Dec(W1_err) + "," + roundTo3Dec(W2mag) + "," + roundTo3Dec(W2_err);
-		return columnValues.split(",", -1);
+		return new String[] {
+				roundTo3DecLZ(getTargetDistance()), objectID, TYPE_TABLE.getOrDefault(type, type),
+				roundTo7Dec(pra), roundTo7Dec(pdec), roundTo3Dec(ppm), roundTo3Dec(theta),
+				roundTo3Dec(rhelio), roundTo3Dec(amag), roundTo3Dec(vmag), roundTo3Dec(perdist),
+				roundTo3Dec(ecc), roundTo3Dec(incl), perihelionTime, mjd.format(DATE_TIME_FORMATTER),
+				roundTo3Dec(dra), roundTo3Dec(ddec), roundTo3Dec(W1mag), roundTo3Dec(W1_err),
+				roundTo3Dec(W2mag), roundTo3Dec(W2_err)
+		};
 	}
 
 	@Override

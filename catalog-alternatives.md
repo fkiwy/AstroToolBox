@@ -2,6 +2,18 @@
 
 Scope covers the 16 entries registered in [ToolboxHelper](src/main/java/astro/tool/box/main/ToolboxHelper.java) at dddde6a2 and the additional [catalog classes](src/main/java/astro/tool/box/catalog). The counts below assume both VizieR and NOIRLab are unavailable.
 
+## Solar System Objects
+
+A live IRSA TAP test centered on asteroid 2004 FY32 (356.387412°, +1.604693°) found one predicted observation in 52.6 seconds with the following filter.
+
+```sql
+WHERE spt_ind = 200000221
+  AND ra BETWEEN 356.3823 AND 356.3925
+  AND dec BETWEEN 1.599693 AND 1.609693
+```
+
+The index value came from a sample record. An arbitrary field requires all intersecting cells and a final angular-distance check. The equivalent 18″ cone, enclosing box, coordinate ranges alone and single and multiple HTM index ranges timed out after 90 seconds in this environment. Keep the existing endpoint until an alternative reliably covers arbitrary fields within the interactive timeout. A locally indexed copy of the predicted positions could avoid repeated remote spatial queries.
+
 ## Harvard ASU cone searches
 
 The TESS Input Catalog v8.0 (IV/38/tic, 55 fields) and Gaia EDR3 WD (J/MNRAS/508/3877/maincat, 29 fields) use the same Harvard ASU service as DES DR2. These three catalogs share a dependency on the Harvard mirror. The TIC search preserves the existing release. The white dwarf search retains the catalogue probabilities and hydrogen and helium model fits with their uncertainties.
@@ -63,7 +75,7 @@ Additional evidence comes from [Astroquery 0.4.12](https://pypi.org/project/astr
 | SIMBAD | Keep SIMBAD TAP and its Harvard mirror. The primary shares CDS infrastructure risk. The separate VizieR lookup in SimbadQueryService still needs graceful failure. |
 | UHS DR3 | Keep the WSA region search. Its hardcoded HTTP port 8080 deserves a connectivity check before expanding WSA use. |
 
-Outside the 16, CatWiseRejectEntry and SsoCatalogEntry already use [IRSA TAP](https://irsa.ipac.caltech.edu/TAP) tables `catwise_2020_reject` and `neowiser_p1ba_mch`. MOCA registration is commented out and its class uses JDBC. GenericCatalogEntry has no fixed survey. Custom overlays in ImageViewerTab can still depend on VizieR.
+Outside the 16, CatWiseRejectEntry and SsoCatalogEntry use [IRSA Simple Cone Search](https://irsa.ipac.caltech.edu/SCS) tables `catwise_2020_reject` and `neowiser_p1ba_mch`. MOCA registration is commented out and its class uses JDBC. GenericCatalogEntry has no fixed survey. Custom overlays in ImageViewerTab can still depend on VizieR.
 
 ## Four TAP ports to try first
 
