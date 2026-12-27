@@ -2,6 +2,10 @@
 
 Scope covers the 16 entries registered in [ToolboxHelper](src/main/java/astro/tool/box/main/ToolboxHelper.java) at dddde6a2 and the additional [catalog classes](src/main/java/astro/tool/box/catalog). The counts below assume both VizieR and NOIRLab are unavailable.
 
+## UKIDSS DR11
+
+UKIDSS now shares the [WFCAM Science Archive](http://wsa.roe.ac.uk/) region search and CSV download path with UHS. Coordinate searches query UKIDSSDR11PLUS for LAS (101), GPS (102), GCS (103), DXS (104) and UDS (105). The radius is converted from arcseconds to arcminutes. Proper-motion searches query only LAS, GCS and GPS and apply the inclusive threshold locally after excluding missing components. A WSA outage affects both UKIDSS and UHS.
+
 ## IRSA catalog replacements
 
 All four catalogs now use [IRSA TAP](https://irsa.ipac.caltech.edu/TAP) independently of the VizieR/Other preference. That setting still controls Gaia DR3 and DES. The IRSA TAP read timeout is 60 seconds.

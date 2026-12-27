@@ -28,6 +28,14 @@ public enum RegionQueryService {
 	}
 
 	public String url(CatalogEntry entry) {
+		return url(entry, endpoint);
+	}
+
+	public static String ukidssUrl(CatalogEntry entry, int programme) {
+		return url(entry, "http://wsa.roe.ac.uk:8080/wsa/WSASQL?database=UKIDSSDR11PLUS&programmeID=" + programme);
+	}
+
+	private static String url(CatalogEntry entry, String endpoint) {
 		return endpoint + "&from=source&formaction=region&ra=" + entry.getRa() + "&dec=" + entry.getDec()
 				+ "&sys=J&radius=" + entry.getSearchRadius() / ARCMIN_ARCSEC
 				+ "&xSize=&ySize=&format=CSV&compress=NONE&select=default";

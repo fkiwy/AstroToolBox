@@ -6,16 +6,14 @@ import astro.tool.box.enumeration.Alignment;
 import astro.tool.box.enumeration.Band;
 import astro.tool.box.enumeration.Color;
 import astro.tool.box.enumeration.JColor;
+import astro.tool.box.service.RegionQueryService;
 
 import java.util.*;
 
 import static astro.tool.box.function.AstrometricFunctions.*;
 import static astro.tool.box.function.NumericFunctions.*;
 import static astro.tool.box.util.Comparators.*;
-import static astro.tool.box.util.Constants.NOIRLAB_TAP_URL;
 import static astro.tool.box.util.ConversionFactors.DEG_ARCSEC;
-import static astro.tool.box.util.MiscUtils.addRow;
-import static astro.tool.box.util.MiscUtils.encodeQuery;
 
 public class UkidssCatalogEntry implements CatalogEntry, ProperMotionQuery, ProperMotionCatalog {
 
@@ -97,6 +95,7 @@ public class UkidssCatalogEntry implements CatalogEntry, ProperMotionQuery, Prop
 	private double searchRadius;
 	// Total proper motion
 	private double tpm;
+	private boolean hasMotion;
 	// Most likely spectral type
 	private String spt;
 	private Map<String, Integer> columns;
@@ -117,9 +116,14 @@ public class UkidssCatalogEntry implements CatalogEntry, ProperMotionQuery, Prop
 			dec_err = fixValue(toDouble(values[columns.get("sigdec")]));
 		}
 		if (columns.get("mura") != null) {
-			pmra = fixValue(toDouble(values[columns.get("mura")]));
+			String muRa = values[columns.get("mura")];
+			String muDec = values[columns.get("mudec")];
+			double rawRa = muRa.isBlank() ? Double.NaN : toDouble(muRa);
+			double rawDec = muDec.isBlank() ? Double.NaN : toDouble(muDec);
+			hasMotion = Double.isFinite(rawRa) && Double.isFinite(rawDec) && rawRa > -999999 && rawDec > -999999;
+			pmra = fixValue(rawRa);
 			pmra_err = fixValue(toDouble(values[columns.get("sigmura")]));
-			pmdec = fixValue(toDouble(values[columns.get("mudec")]));
+			pmdec = fixValue(rawDec);
 			pmdec_err = fixValue(toDouble(values[columns.get("sigmudec")]));
 			epoch = toDouble(values[columns.get("epoch")]);
 		}
@@ -140,12 +144,12 @@ public class UkidssCatalogEntry implements CatalogEntry, ProperMotionQuery, Prop
 	}
 
 	private double fixValue(double value) {
-		return value < -999999 ? 0 : value;
+		return !Double.isFinite(value) || value <= -999999 ? 0 : value;
 	}
 
 	@Override
 	public CatalogEntry copy() {
-		return new UkidssCatalogEntry(columns, values);
+		return getInstance(columns, values);
 	}
 
 	@Override
@@ -236,173 +240,16 @@ public class UkidssCatalogEntry implements CatalogEntry, ProperMotionQuery, Prop
 
 	@Override
 	public String getCatalogQueryUrl() {
-		String catalogQuery = "";
-		switch (survey) {
-			case LAS -> catalogQuery = createCatalogQueryLAS();
-			case GCS -> catalogQuery = createCatalogQueryGCS();
-			case GPS -> catalogQuery = createCatalogQueryGPS();
-			case DXS -> catalogQuery = createCatalogQueryDXS();
-			case UDS -> catalogQuery = createCatalogQueryUDS();
-		}
-		return NOIRLAB_TAP_URL + encodeQuery(catalogQuery);
+		return RegionQueryService.ukidssUrl(this, survey.programme);
 	}
 
 	@Override
 	public String getMotionQueryUrl() {
-		StringBuilder queryBuilder = new StringBuilder();
-		String catalogQuery = "";
-		switch (survey) {
-			case LAS -> {
-				catalogQuery = createCatalogQueryLAS();
-				addRow(queryBuilder, catalogQuery);
-				catalogQuery = createProperMotionQuery(queryBuilder);
-			}
-			case GCS -> {
-				catalogQuery = createCatalogQueryGCS();
-				addRow(queryBuilder, catalogQuery);
-				catalogQuery = createProperMotionQuery(queryBuilder);
-			}
-			case GPS -> {
-				catalogQuery = createCatalogQueryGPS();
-				addRow(queryBuilder, catalogQuery);
-				catalogQuery = createProperMotionQuery(queryBuilder);
-			}
-			default -> throw new IllegalArgumentException("Unexpected value: " + survey);
-		}
-		return NOIRLAB_TAP_URL + encodeQuery(catalogQuery);
+		return getCatalogQueryUrl();
 	}
 
-	private String createCatalogQueryLAS() {
-		StringBuilder query = new StringBuilder();
-		addRow(query, "SELECT sourceid,");
-		addRow(query, "       ra,");
-		addRow(query, "       sigra,");
-		addRow(query, "       dec,");
-		addRow(query, "       sigdec,");
-		addRow(query, "       mura,");
-		addRow(query, "       sigmura,");
-		addRow(query, "       mudec,");
-		addRow(query, "       sigmudec,");
-		addRow(query, "       mergedclass,");
-		addRow(query, "       epoch,");
-		addRow(query, "       yapermag3,");
-		addRow(query, "       yapermag3err,");
-		addRow(query, "       japermag3,");
-		addRow(query, "       japermag3err,");
-		addRow(query, "       hapermag3,");
-		addRow(query, "       hapermag3err,");
-		addRow(query, "       kapermag3,");
-		addRow(query, "       kapermag3err,");
-		addRow(query, "       ymjpnt,");
-		addRow(query, "       jmhpnt,");
-		addRow(query, "       hmkpnt");
-		addRow(query, "FROM   ukidss_dr11plus.lassource");
-		addRow(query,
-				"WHERE  't'=q3c_radial_query(ra, dec, " + ra + ", " + dec + ", " + searchRadius / DEG_ARCSEC + ")");
-		return query.toString();
-	}
-
-	private String createCatalogQueryGCS() {
-		StringBuilder query = new StringBuilder();
-		addRow(query, "SELECT sourceid,");
-		addRow(query, "       ra,");
-		addRow(query, "       sigra,");
-		addRow(query, "       dec,");
-		addRow(query, "       sigdec,");
-		addRow(query, "       mura,");
-		addRow(query, "       sigmura,");
-		addRow(query, "       mudec,");
-		addRow(query, "       sigmudec,");
-		addRow(query, "       mergedclass,");
-		addRow(query, "       epoch,");
-		addRow(query, "       yapermag3,");
-		addRow(query, "       yapermag3err,");
-		addRow(query, "       japermag3,");
-		addRow(query, "       japermag3err,");
-		addRow(query, "       hapermag3,");
-		addRow(query, "       hapermag3err,");
-		addRow(query, "       kapermag3,");
-		addRow(query, "       kapermag3err,");
-		addRow(query, "       ymjpnt,");
-		addRow(query, "       jmhpnt,");
-		addRow(query, "       hmkpnt");
-		addRow(query, "FROM   ukidss_dr11plus.gcssource");
-		addRow(query,
-				"WHERE  't'=q3c_radial_query(ra, dec, " + ra + ", " + dec + ", " + searchRadius / DEG_ARCSEC + ")");
-		return query.toString();
-	}
-
-	private String createCatalogQueryGPS() {
-		StringBuilder query = new StringBuilder();
-		addRow(query, "SELECT sourceid,");
-		addRow(query, "       ra,");
-		addRow(query, "       sigra,");
-		addRow(query, "       dec,");
-		addRow(query, "       sigdec,");
-		addRow(query, "       mura,");
-		addRow(query, "       sigmura,");
-		addRow(query, "       mudec,");
-		addRow(query, "       sigmudec,");
-		addRow(query, "       mergedclass,");
-		addRow(query, "       epoch,");
-		addRow(query, "       japermag3,");
-		addRow(query, "       japermag3err,");
-		addRow(query, "       hapermag3,");
-		addRow(query, "       hapermag3err,");
-		addRow(query, "       kapermag3,");
-		addRow(query, "       kapermag3err,");
-		addRow(query, "       jmhpnt,");
-		addRow(query, "       hmkpnt");
-		addRow(query, "FROM   ukidss_dr11plus.gpssource");
-		addRow(query,
-				"WHERE  't'=q3c_radial_query(ra, dec, " + ra + ", " + dec + ", " + searchRadius / DEG_ARCSEC + ")");
-		return query.toString();
-	}
-
-	private String createCatalogQueryDXS() {
-		StringBuilder query = new StringBuilder();
-		addRow(query, "SELECT sourceid,");
-		addRow(query, "       ra,");
-		addRow(query, "       dec,");
-		addRow(query, "       mergedclass,");
-		addRow(query, "       japermag3,");
-		addRow(query, "       japermag3err,");
-		addRow(query, "       hapermag3,");
-		addRow(query, "       hapermag3err,");
-		addRow(query, "       kapermag3,");
-		addRow(query, "       kapermag3err,");
-		addRow(query, "       jmhpnt,");
-		addRow(query, "       hmkpnt");
-		addRow(query, "FROM   ukidss_dr11plus.dxssource");
-		addRow(query,
-				"WHERE  't'=q3c_radial_query(ra, dec, " + ra + ", " + dec + ", " + searchRadius / DEG_ARCSEC + ")");
-		return query.toString();
-	}
-
-	private String createCatalogQueryUDS() {
-		StringBuilder query = new StringBuilder();
-		addRow(query, "SELECT sourceid,");
-		addRow(query, "       ra,");
-		addRow(query, "       dec,");
-		addRow(query, "       mergedclass,");
-		addRow(query, "       japermag3,");
-		addRow(query, "       japermag3err,");
-		addRow(query, "       hapermag3,");
-		addRow(query, "       hapermag3err,");
-		addRow(query, "       kapermag3,");
-		addRow(query, "       kapermag3err,");
-		addRow(query, "       jmhpnt,");
-		addRow(query, "       hmkpnt");
-		addRow(query, "FROM   ukidss_dr11plus.udssource");
-		addRow(query,
-				"WHERE  't'=q3c_radial_query(ra, dec, " + ra + ", " + dec + ", " + searchRadius / DEG_ARCSEC + ")");
-		return query.toString();
-	}
-
-	private String createProperMotionQuery(StringBuilder query) {
-		addRow(query, "AND    mura > -999999 AND mudec > -999999");
-		addRow(query, "AND    SQRT(mura * mura + mudec * mudec) >= " + tpm);
-		return query.toString();
+	public boolean matchesMotion(UkidssCatalogEntry source) {
+		return source.hasMotion && source.getTotalProperMotion() >= tpm;
 	}
 
 	@Override
@@ -728,7 +575,13 @@ public class UkidssCatalogEntry implements CatalogEntry, ProperMotionQuery, Prop
 	}
 
 	public enum Survey {
-		LAS, GCS, GPS, DXS, UDS;
+		LAS(101), GCS(103), GPS(102), DXS(104), UDS(105);
+
+		private final int programme;
+
+		Survey(int programme) {
+			this.programme = programme;
+		}
 
 		public static Survey[] motionSurveys() {
 			return new Survey[]{LAS, GCS, GPS};

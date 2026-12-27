@@ -13,17 +13,10 @@ public class CatalogQueryService {
 
 	public List<CatalogEntry> getCatalogEntriesByCoords(CatalogEntry catalogEntry) throws IOException {
 		if (catalogEntry instanceof UkidssCatalogEntry entry) {
-			List<CatalogEntry> catalogEntries = new ArrayList();
-			for (Survey survey : UkidssCatalogEntry.Survey.values()) {
-				entry.setSurvey(survey);
-				catalogEntries.addAll(transformResponseToCatalogEntries(
-						readResponse(establishHttpConnection(entry.getCatalogQueryUrl()), entry.getCatalogName()),
-						entry));
-			}
-			return catalogEntries;
+			return queryUkidss(entry, false);
 		}
 		if (catalogEntry instanceof UhsCatalogEntry || catalogEntry instanceof VhsCatalogEntry) {
-			return RegionQueryService.query(catalogEntry);
+			return queryRegion(catalogEntry);
 		}
 		if (catalogEntry instanceof MocaCatalogEntry entry) {
 			return entry.findCatalogEntries();
@@ -38,16 +31,9 @@ public class CatalogQueryService {
 
 	public List<CatalogEntry> getCatalogEntriesByCoordsAndTpm(ProperMotionQuery catalogEntry) throws IOException {
 		if (catalogEntry instanceof UkidssCatalogEntry entry) {
-			List<CatalogEntry> catalogEntries = new ArrayList();
-			for (Survey survey : UkidssCatalogEntry.Survey.motionSurveys()) {
-				entry.setSurvey(survey);
-				catalogEntries.addAll(transformResponseToCatalogEntries(
-						readResponse(establishHttpConnection(entry.getMotionQueryUrl()), entry.getCatalogName()),
-						entry));
-			}
-			return catalogEntries;
+			return queryUkidss(entry, true);
 		} else if (catalogEntry instanceof UhsCatalogEntry entry) {
-			return RegionQueryService.query(entry).stream().filter(e -> e.getTotalProperMotion() >= entry.getTpm()).toList();
+			return queryRegion(entry).stream().filter(e -> e.getTotalProperMotion() >= entry.getTpm()).toList();
 		}
 		if (catalogEntry instanceof GaiaDR4CatalogEntry entry) {
 			return transformResponseToCatalogEntries(GaiaQueryService.fetch(entry.getMotionQueryUrl()), entry);
@@ -57,4 +43,24 @@ public class CatalogQueryService {
 				catalogEntry);
 	}
 
+	private List<CatalogEntry> queryUkidss(UkidssCatalogEntry request, boolean motionOnly) throws IOException {
+		List<CatalogEntry> results = new ArrayList<>();
+		for (Survey survey : motionOnly ? Survey.motionSurveys() : Survey.values()) {
+			UkidssCatalogEntry query = new UkidssCatalogEntry();
+			query.setSurvey(survey);
+			query.setRa(request.getRa());
+			query.setDec(request.getDec());
+			query.setSearchRadius(request.getSearchRadius());
+			for (CatalogEntry source : queryRegion(query)) {
+				if (!motionOnly || request.matchesMotion((UkidssCatalogEntry) source)) {
+					results.add(source);
+				}
+			}
+		}
+		return results;
+	}
+
+	List<CatalogEntry> queryRegion(CatalogEntry entry) throws IOException {
+		return RegionQueryService.query(entry);
+	}
 }

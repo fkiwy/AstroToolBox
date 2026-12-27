@@ -12,6 +12,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 
 /** Offline regression checks. Run with java -ea. */
 public class CatalogReleaseTest {
@@ -19,7 +21,47 @@ public class CatalogReleaseTest {
 		return new BufferedReader(new StringReader(text));
 	}
 
+	private static void checkUkidss() throws IOException {
+		var programmes = new ArrayList<Integer>();
+		var service = new CatalogQueryService() {
+			@Override
+			List<CatalogEntry> queryRegion(CatalogEntry entry) throws IOException {
+				String url = entry.getCatalogQueryUrl();
+				assert url.startsWith("http://wsa.roe.ac.uk:8080/wsa/WSASQL?database=UKIDSSDR11PLUS&programmeID=");
+				assert url.contains("&ra=180.0&dec=-1.0&sys=J&radius=1.2&");
+				int id = Integer.parseInt(url.split("programmeID=")[1].split("&")[0]);
+				programmes.add(id);
+				String header = "# sourceID,ra,dec,mergedClass,jAperMag3,jAperMag3Err,hAperMag3,hAperMag3Err,"
+						+ "kAperMag3,kAperMag3Err,jmhPnt,hmkPnt";
+				String row = ",180,-1,-1,16,.1,15,.1,14,.1,1,1";
+				if (id >= 104) {
+					return RegionQueryService.parse(entry, csv(header + "\n1" + row));
+				}
+				return RegionQueryService.parse(entry, csv(header + ",muRa,muDec,sigMuRa,sigMuDec,epoch\n"
+						+ "1" + row + ",0,30,1,1,2010\n2" + row + ",-9.999995E008,55,1,1,2010\n"
+						+ "3" + row + ",3,4,1,1,2010\n4" + row + ",60,,1,1,2010"));
+			}
+		};
+		var request = new UkidssCatalogEntry();
+		request.setRa(180);
+		request.setDec(-1);
+		request.setSearchRadius(72);
+		var all = service.getCatalogEntriesByCoords(request);
+		assert programmes.equals(List.of(101, 103, 102, 104, 105));
+		assert all.size() == 14;
+		assert List.of(all.get(0).copy().getColumnValues()).contains("Large Area Survey");
+		assert List.of(all.get(13).copy().getColumnValues()).contains("Ultra Deep Survey");
+		programmes.clear();
+		request.setTpm(30);
+		var motion = service.getCatalogEntriesByCoordsAndTpm(request);
+		assert programmes.equals(List.of(101, 103, 102));
+		assert motion.size() == 3 && motion.stream().allMatch(e -> e.getTotalProperMotion() == 30);
+		request.setTpm(0);
+		assert service.getCatalogEntriesByCoordsAndTpm(request).size() == 6;
+	}
+
 	public static void main(String[] args) throws IOException {
+		checkUkidss();
 		VhsCatalogEntry vhs = new VhsCatalogEntry();
 		vhs.setSearchRadius(72);
 		assert vhs.getCatalogQueryUrl().contains("database=VHSDR7&programmeID=110");
