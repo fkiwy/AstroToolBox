@@ -311,8 +311,9 @@ public class SettingsTab implements Tab {
 			useProxyCheckBox.setSelected(useProxy);
 			globalSettings.add(useProxyCheckBox);
 
-			globalSettings.add(new JLabel("Use SIMBAD mirror: ", SwingConstants.RIGHT));
+			globalSettings.add(new JLabel("Prefer SIMBAD Harvard mirror: ", SwingConstants.RIGHT));
 			JCheckBox useSimbadMirrorCheckBox = new JCheckBox();
+			useSimbadMirrorCheckBox.setToolTipText("Try Harvard first when checked, Strasbourg first otherwise. IDIA is the final fallback.");
 			useSimbadMirrorCheckBox.setSelected(useSimbadMirror);
 			globalSettings.add(useSimbadMirrorCheckBox);
 

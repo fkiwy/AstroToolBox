@@ -784,7 +784,7 @@ public class ToolboxHelper {
 	public static CatalogEntry retrieveCatalogEntry(CatalogEntry catalogQuery, CatalogQueryService catalogQueryService,
 	                                                JFrame baseFrame) {
 		try {
-			List<CatalogEntry> catalogEntries = catalogQueryService.getCatalogEntriesByCoords(catalogQuery);
+			List<CatalogEntry> catalogEntries = catalogQueryService.getCatalogEntriesIfAvailable(catalogQuery);
 			catalogEntries.forEach(catalogEntry -> {
 				catalogEntry.setTargetRa(catalogQuery.getRa());
 				catalogEntry.setTargetDec(catalogQuery.getDec());

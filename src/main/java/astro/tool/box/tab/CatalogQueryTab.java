@@ -251,9 +251,17 @@ public class CatalogQueryTab implements Tab {
 							catalogQuery.setRa(targetRa);
 							catalogQuery.setDec(targetDec);
 							catalogQuery.setSearchRadius(searchRadius);
-							int results = queryCatalog(catalogQuery);
-							count += results;
-							resultsPerCatalog.append(catalogQuery.getCatalogName()).append(": ").append(results);
+							resultsPerCatalog.append(catalogQuery.getCatalogName()).append(": ");
+							try {
+								int results = queryCatalog(catalogQuery);
+								count += results;
+								resultsPerCatalog.append(results);
+							} catch (IOException ex) {
+								if (!(catalogQuery instanceof SimbadCatalogEntry)) {
+									throw ex;
+								}
+								resultsPerCatalog.append("unavailable");
+							}
 							if (iter.hasNext()) {
 								resultsPerCatalog.append("; ");
 							}
@@ -264,7 +272,7 @@ public class CatalogQueryTab implements Tab {
 							searchLabel.setText(
 									count + " result(s) for " + searchLabelText + " (" + resultsPerCatalog + ")");
 						} else {
-							searchLabel.setText("No results for " + searchLabelText);
+							searchLabel.setText("No results for " + searchLabelText + " (" + resultsPerCatalog + ")");
 						}
 						baseFrame.setVisible(true);
 					} catch (IOException ex) {

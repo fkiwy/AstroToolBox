@@ -11,7 +11,21 @@ import static astro.tool.box.util.ServiceHelper.*;
 
 public class CatalogQueryService {
 
+	public List<CatalogEntry> getCatalogEntriesIfAvailable(CatalogEntry entry) throws IOException {
+		try {
+			return getCatalogEntriesByCoords(entry);
+		} catch (IOException ex) {
+			if (!(entry instanceof SimbadCatalogEntry)) {
+				throw ex;
+			}
+			return new ArrayList<>();
+		}
+	}
+
 	public List<CatalogEntry> getCatalogEntriesByCoords(CatalogEntry catalogEntry) throws IOException {
+		if (catalogEntry instanceof SimbadCatalogEntry entry) {
+			return SimbadTapService.INSTANCE.query(entry);
+		}
 		if (catalogEntry instanceof DesCatalogEntry entry) {
 			return DesCatalogEntry.ASU.query(entry);
 		}

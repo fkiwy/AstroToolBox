@@ -199,6 +199,7 @@ public class ImageViewerTab implements Tab {
 	private JCheckBox markTarget;
 	private JCheckBox showCrosshairs;
 	private JCheckBox simbadOverlay;
+	private boolean simbadUnavailable;
 	private JCheckBox allWiseOverlay;
 	private JCheckBox catWiseOverlay;
 	private JCheckBox unWiseOverlay;
@@ -904,6 +905,9 @@ public class ImageViewerTab implements Tab {
 			simbadOverlay = new JCheckBox(html("<u>S</u>IMBAD"), overlays.isSimbad());
 			simbadOverlay.setForeground(Color.RED);
 			simbadOverlay.addActionListener((ActionEvent evt) -> {
+				if (simbadOverlay.isSelected() && simbadUnavailable) {
+					simbadEntries = null;
+				}
 				processImages();
 			});
 			overlayPanel.add(simbadOverlay);
@@ -5458,7 +5462,25 @@ public class ImageViewerTab implements Tab {
 			catalogQuery.setDec(targetDec);
 			catalogQuery.setSearchRadius(getFovDiagonal() / 2);
 			List<CatalogEntry> resultEntries = new ArrayList<>();
-			List<CatalogEntry> catalogEntries = catalogQueryService.getCatalogEntriesByCoords(catalogQuery);
+			List<CatalogEntry> catalogEntries;
+			try {
+				catalogEntries = catalogQueryService.getCatalogEntriesByCoords(catalogQuery);
+			} catch (IOException ex) {
+				if (!(catalogQuery instanceof SimbadCatalogEntry)) {
+					throw ex;
+				}
+				SwingUtilities.invokeLater(() -> {
+					simbadUnavailable = true;
+					simbadOverlay.setToolTipText(ex.getMessage());
+				});
+				return resultEntries;
+			}
+			if (catalogQuery instanceof SimbadCatalogEntry) {
+				SwingUtilities.invokeLater(() -> {
+					simbadUnavailable = false;
+					simbadOverlay.setToolTipText(null);
+				});
+			}
 			catalogEntries.forEach(catalogEntry -> {
 				catalogEntry.setTargetRa(targetRa);
 				catalogEntry.setTargetDec(targetDec);

@@ -18,6 +18,97 @@ import java.util.List;
 
 /** Offline regression checks. Run with java -ea. */
 public class CatalogReleaseTest {
+	private static void checkSimbad() throws IOException {
+		HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+		String root = "http://127.0.0.1:" + server.getAddress().getPort();
+		List<String> endpoints = List.of(root + "/a?", root + "/b?", root + "/c?");
+		List<String> calls = new java.util.concurrent.CopyOnWriteArrayList<>();
+		String header = "main_id,otype_longname,sp_type,ra,dec,plx_value,plx_err,pmra,pmdec,rvz_radvel,"
+				+ "rvz_redshift,rvz_type,U,B,V,R,I,G,J,H,K,u_,g_,r_,i_,z_,dummy\n";
+		var pool = java.util.concurrent.Executors.newCachedThreadPool();
+		server.setExecutor(pool);
+		server.createContext("/", exchange -> {
+			try (exchange) {
+				String path = exchange.getRequestURI().getPath();
+				String query = exchange.getRequestURI().getQuery();
+				calls.add(path);
+				if (path.equals("/b") && query.equals("slow")) {
+					try {
+						Thread.sleep(1000);
+					} catch (InterruptedException ex) {
+						Thread.currentThread().interrupt();
+						return;
+					}
+				}
+				if (path.equals("/b") || query.equals("down")) {
+					exchange.sendResponseHeaders(503, -1);
+					return;
+				}
+				String csv = switch (query) {
+					case "empty" -> header;
+					case "star" -> path.equals("/a") ? "<html>Maintenance</html>" :
+							header + "Star,Star,M,10,20" + ",".repeat(22) + ".\n";
+					default -> "ids\nStar\n";
+				};
+				byte[] body = csv.getBytes(StandardCharsets.UTF_8);
+				exchange.sendResponseHeaders(200, body.length);
+				exchange.getResponseBody().write(body);
+			}
+		});
+		server.start();
+		try {
+			var client = new SimbadTapService(endpoints, 500);
+			var target = new SimbadCatalogEntry() {
+				@Override
+				public String getCatalogQueryUrl() {
+					return endpoints.get(1) + "star";
+				}
+			};
+			assert client.query(target).get(0).getSourceId().equals("Star");
+			assert calls.equals(List.of("/b", "/a", "/c"));
+			calls.clear();
+			assert client.fetch(endpoints.get(1) + "details").contains("Star");
+			assert calls.equals(List.of("/c"));
+			calls.clear();
+			client = new SimbadTapService(endpoints, 500);
+			assert client.query(new SimbadCatalogEntry() {
+				@Override
+				public String getCatalogQueryUrl() {
+					return endpoints.get(0) + "empty";
+				}
+			}).isEmpty();
+			assert calls.equals(List.of("/a"));
+			calls.clear();
+			assert client.fetch(endpoints.get(1) + "slow").contains("Star");
+			assert calls.equals(List.of("/b", "/a"));
+			calls.clear();
+			client = new SimbadTapService(endpoints, 500);
+			for (int i = 0; i < 2; i++) {
+				try {
+					client.fetch(endpoints.get(0) + "down");
+					throw new AssertionError("Outage treated as successful search");
+				} catch (IOException expected) {
+					assert expected.getSuppressed().length == (i == 0 ? 3 : 0);
+				}
+			}
+			assert calls.equals(List.of("/a", "/b", "/c"));
+			var batch = new CatalogQueryService() {
+				@Override
+				public List<CatalogEntry> getCatalogEntriesByCoords(CatalogEntry entry) throws IOException {
+					if (entry instanceof SimbadCatalogEntry) {
+						throw new IOException("SIMBAD unavailable");
+					}
+					return List.of(entry);
+				}
+			};
+			assert batch.getCatalogEntriesIfAvailable(target).isEmpty();
+			assert batch.getCatalogEntriesIfAvailable(new TessCatalogEntry()).size() == 1;
+		} finally {
+			server.stop(0);
+			pool.shutdownNow();
+		}
+	}
+
 	private static BufferedReader csv(String text) {
 		return new BufferedReader(new StringReader(text));
 	}
@@ -243,6 +334,7 @@ public class CatalogReleaseTest {
 	}
 
 	public static void main(String[] args) throws IOException {
+		checkSimbad();
 		checkUkidss();
 		checkDes();
 		checkSsoDates();

@@ -307,7 +307,7 @@ public class PhotometricClassifierTab implements Tab {
 	}
 
 	private List<CatalogEntry> performQuery(CatalogEntry catalogQuery) throws IOException {
-		List<CatalogEntry> entries = catalogQueryService.getCatalogEntriesByCoords(catalogQuery);
+		List<CatalogEntry> entries = catalogQueryService.getCatalogEntriesIfAvailable(catalogQuery);
 		entries.forEach(catalogEntry -> {
 			catalogEntry.setTargetRa(catalogQuery.getRa());
 			catalogEntry.setTargetDec(catalogQuery.getDec());

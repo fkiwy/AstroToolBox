@@ -442,7 +442,7 @@ public class BatchQueryTab implements Tab {
 	}
 
 	private CatalogEntry performQuery(CatalogEntry catalogQuery) throws IOException {
-		List<CatalogEntry> catalogEntries = catalogQueryService.getCatalogEntriesByCoords(catalogQuery);
+		List<CatalogEntry> catalogEntries = catalogQueryService.getCatalogEntriesIfAvailable(catalogQuery);
 		catalogEntries.forEach(catalogEntry -> {
 			catalogEntry.setTargetRa(catalogQuery.getRa());
 			catalogEntry.setTargetDec(catalogQuery.getDec());

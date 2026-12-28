@@ -36,6 +36,8 @@ public class Constants {
 
 	public static final String SIMBAD_MIRROR_URL = "https://simbad.cfa.harvard.edu/simbad/sim-tap" + TAP_URL_PARAMS;
 
+	public static final String SIMBAD_IDIA_URL = "https://simbad.idia.ac.za/simbad/sim-tap" + TAP_URL_PARAMS;
+
 	public static final String PANSTARRS_BASE_URL = "https://catalogs.mast.stsci.edu/api/v0.1/panstarrs/dr2/mean.csv";
 
 	public static final String SDSS_BASE_URL = "https://skyserver.sdss.org/dr17";

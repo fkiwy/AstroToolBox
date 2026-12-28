@@ -17,16 +17,13 @@ import static astro.tool.box.util.ServiceHelper.*;
 
 public class SimbadQueryService {
 
-	private static final String SERVICE_PROVIDER = "SIMBAD";
-
 	public List<String[]> getObjectIdentifiers(String mainIdentifier) throws IOException {
 		StringBuilder query = new StringBuilder();
 		addRow(query, "select i.ids");
 		addRow(query, "from   ids as i, basic as b");
 		addRow(query, "where  i.oidref = b.oid");
 		addRow(query, "and    b.main_id = '" + mainIdentifier + "'");
-		String queryUrl = getSimbadBaseUrl() + encodeQuery(query.toString());
-		String response = readResponse(establishHttpConnection(queryUrl), SERVICE_PROVIDER);
+		String response = SimbadTapService.INSTANCE.fetch(getSimbadBaseUrl() + encodeQuery(query.toString()));
 		try (Scanner scanner = new Scanner(response)) {
 			scanner.nextLine();
 			if (scanner.hasNext()) {
@@ -46,8 +43,7 @@ public class SimbadQueryService {
 		addRow(query, "and    h.oidref = b.oid");
 		addRow(query, "and    b.main_id = '" + mainIdentifier + "'");
 		addRow(query, "order by bibcode desc");
-		String queryUrl = getSimbadBaseUrl() + encodeQuery(query.toString());
-		String response = readResponse(establishHttpConnection(queryUrl), SERVICE_PROVIDER);
+		String response = SimbadTapService.INSTANCE.fetch(getSimbadBaseUrl() + encodeQuery(query.toString()));
 		List<String[]> references = new ArrayList();
 		try (Scanner scanner = new Scanner(response)) {
 			scanner.nextLine();
@@ -64,8 +60,7 @@ public class SimbadQueryService {
 		addRow(query, "select abstract");
 		addRow(query, "from   ref");
 		addRow(query, "where  oidbib = " + bibRef);
-		String queryUrl = getSimbadBaseUrl() + encodeQuery(query.toString());
-		String response = readResponse(establishHttpConnection(queryUrl), SERVICE_PROVIDER);
+		String response = SimbadTapService.INSTANCE.fetch(getSimbadBaseUrl() + encodeQuery(query.toString()));
 		try (Scanner scanner = new Scanner(response)) {
 			scanner.nextLine();
 			if (scanner.hasNext()) {
@@ -81,8 +76,7 @@ public class SimbadQueryService {
 		addRow(query, "from   author");
 		addRow(query, "where  oidbibref = " + bibRef);
 		addRow(query, "order by pos asc");
-		String queryUrl = getSimbadBaseUrl() + encodeQuery(query.toString());
-		String response = readResponse(establishHttpConnection(queryUrl), SERVICE_PROVIDER);
+		String response = SimbadTapService.INSTANCE.fetch(getSimbadBaseUrl() + encodeQuery(query.toString()));
 		List<String[]> authors = new ArrayList();
 		try (Scanner scanner = new Scanner(response)) {
 			scanner.nextLine();
@@ -101,8 +95,11 @@ public class SimbadQueryService {
 		addRow(query, "where  bibcode = '" + bibcode + "'");
 		addRow(query, "order by name asc");
 		String queryUrl = VIZIER_TAP_URL + encodeQuery(query.toString());
-		String response = readResponse(establishHttpConnection(queryUrl), SERVICE_PROVIDER);
-		List<String> catalogs = new ArrayList();
+		String response = readResponse(establishHttpConnection(queryUrl), "VizieR");
+		List<String> catalogs = new ArrayList<>();
+		if (response.isBlank()) {
+			return catalogs;
+		}
 		try (Scanner scanner = new Scanner(response)) {
 			scanner.nextLine();
 			while (scanner.hasNextLine()) {
@@ -232,8 +229,7 @@ public class SimbadQueryService {
 	}
 
 	private List<String[]> executeQuery(String query) throws IOException {
-		String queryUrl = getSimbadBaseUrl() + encodeQuery(query);
-		String response = readResponse(establishHttpConnection(queryUrl), SERVICE_PROVIDER);
+		String response = SimbadTapService.INSTANCE.fetch(getSimbadBaseUrl() + encodeQuery(query));
 		List<String[]> results = new ArrayList();
 		try (Scanner scanner = new Scanner(response)) {
 			scanner.nextLine();
