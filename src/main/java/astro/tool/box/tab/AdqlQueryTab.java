@@ -66,6 +66,9 @@ public class AdqlQueryTab implements Tab {
 	private static final String DEFAULT_TAP_PROVIDER = TapProvider.VIZIER.name();
 	private static final Font MONO_FONT = new Font(Font.MONOSPACED, Font.PLAIN, 12);
 
+	private static final String ADQL_MAXREC = "adqlMaxrec";
+	private static final int DEFAULT_MAXREC = 100000;
+
 	private final JFrame baseFrame;
 	private final JTabbedPane tabbedPane;
 
@@ -195,6 +198,10 @@ public class AdqlQueryTab implements Tab {
 				}
 			});
 
+			JSpinner maxrec = new JSpinner(new SpinnerNumberModel(
+					getInitialMaxrec(),
+					1, Integer.MAX_VALUE, 50000));
+
 			JButton runButton = new JButton("Run query");
 			firstRow.add(runButton);
 			runButton.addActionListener((ActionEvent evt) -> {
@@ -245,6 +252,9 @@ public class AdqlQueryTab implements Tab {
 					params.add(new BasicNameValuePair("request", "doQuery"));
 					params.add(new BasicNameValuePair("lang", "ADQL"));
 					params.add(new BasicNameValuePair("format", "csv"));
+					if (TapProvider.ESA_EUCLID.equals(getTapProvider()) || TapProvider.ESA_GAIA.equals(getTapProvider())) {
+						params.add(new BasicNameValuePair("MAXREC", maxrec.getValue().toString()));
+					}
 					params.add(new BasicNameValuePair("query", omitQueryComments(query)));
 					response = doPost(createAsynchQueryUrl(), params);
 					if (!response.isEmpty()) {
@@ -500,6 +510,14 @@ public class AdqlQueryTab implements Tab {
 				catalogPanel = new JPanel(new GridLayout(1, 2));
 				centerPanel.add(catalogPanel);
 				loadMetadata(null);
+			});
+
+			secondRow.add(new JLabel("Maximum records for ESA queries:"));
+			secondRow.add(maxrec);
+
+			maxrec.addChangeListener(e -> {
+				setUserSetting(ADQL_MAXREC, maxrec.getValue().toString());
+				saveSettings();
 			});
 
 			if (visible) {
@@ -823,6 +841,15 @@ public class AdqlQueryTab implements Tab {
 			// writeMessageLog(response.getStatusLine().getStatusCode() + " " +
 			// response.getStatusLine().getReasonPhrase());
 			return EntityUtils.toString(response.getEntity());
+		}
+	}
+
+	private static int getInitialMaxrec() {
+		try {
+			int value = Integer.parseInt(getUserSetting(ADQL_MAXREC, String.valueOf(DEFAULT_MAXREC)));
+			return value > 0 ? value : DEFAULT_MAXREC;
+		} catch (NumberFormatException ex) {
+			return DEFAULT_MAXREC;
 		}
 	}
 
