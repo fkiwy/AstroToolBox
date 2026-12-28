@@ -22,7 +22,7 @@ The index value came from a sample record. An arbitrary field requires all inter
 
 The TESS Input Catalog v8.0 (IV/38/tic, 55 fields) and Gaia EDR3 WD (J/MNRAS/508/3877/maincat, 29 fields) use the same Harvard ASU service as DES DR2. These three catalogs share a dependency on the Harvard mirror. The TIC search preserves the existing release. The white dwarf search retains the catalogue probabilities and hydrogen and helium model fits with their uncertainties.
 
-DES queries the [Harvard VizieR mirror](https://vizier.cfa.harvard.edu/viz-bin/asu-tsv) through ASU independently of the TAP preference. It still relies on the mirror's copy of VizieR II/371/des_dr2. The reusable AsuQueryService takes one table and a list of output columns, sends the radius in arcseconds and reads tab-separated results. DES requests the five grizY classifiers, flags, uncorrected AUTO magnitudes and errors, plus the coadd ID and equatorial and Galactic coordinates.
+DES queries the [Harvard VizieR mirror](https://vizier.cfa.harvard.edu/viz-bin/asu-tsv) through ASU. It still relies on the mirror's copy of VizieR II/371/des_dr2. The reusable AsuQueryService takes one table and a list of output columns, sends the radius in arcseconds and reads tab-separated results. DES requests the five grizY classifiers, flags, uncorrected AUTO magnitudes and errors, plus the coadd ID and equatorial and Galactic coordinates.
 
 ## UKIDSS DR11
 
@@ -30,7 +30,7 @@ UKIDSS now shares the [WFCAM Science Archive](http://wsa.roe.ac.uk/) region sear
 
 ## IRSA catalog replacements
 
-All four catalogs now use [IRSA TAP](https://irsa.ipac.caltech.edu/TAP) independently of the VizieR/Other preference. That setting now controls Gaia DR3 only. The IRSA TAP read timeout is 60 seconds.
+All four catalogs now use [IRSA TAP](https://irsa.ipac.caltech.edu/TAP). The IRSA TAP read timeout is 60 seconds.
 
 | Catalog | IRSA table | Mapping |
 |---|---|---|
@@ -73,7 +73,7 @@ Additional evidence comes from [Astroquery 0.4.12](https://pypi.org/project/astr
 
 | Catalog | Route and limitations |
 |---|---|
-| Gaia DR3 | The non-VizieR branch already sends both cones and proper-motion searches to [ESA Gaia TAP](https://gea.esac.esa.int/tap-server/tap), table `gaiadr3.gaia_source`. Selecting the alternate provider globally also routes other catalogs to NOIRLab. |
+| Gaia DR3 | Coordinate and proper-motion searches use [ESA Gaia TAP](https://gea.esac.esa.int/tap-server/tap) exclusively. G, BP and RP uncertainties are derived from the mean flux signal-to-noise ratios in `gaiadr3.gaia_source`. |
 | Pan-STARRS | [MAST DR2 mean CSV](https://catalogs.mast.stsci.edu/api/v0.1/panstarrs/dr2/mean.csv) already supplies mean positions and photometry. |
 | SDSS DR17 | Keep the existing SDSS query. |
 | SIMBAD | Keep SIMBAD TAP and its Harvard mirror. The primary shares CDS infrastructure risk. The separate VizieR lookup in SimbadQueryService still needs graceful failure. |

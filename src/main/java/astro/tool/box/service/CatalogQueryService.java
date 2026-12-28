@@ -33,8 +33,8 @@ public class CatalogQueryService {
 		if (catalogEntry instanceof NoirlabCatalogEntry entry) {
 			return NoirlabQueryService.query(entry, entry.getCatalogQueryUrl());
 		}
-		if (catalogEntry instanceof GaiaDR4CatalogEntry entry) {
-			return transformResponseToCatalogEntries(GaiaQueryService.fetch(entry.getCatalogQueryUrl()), entry);
+		if (catalogEntry instanceof GaiaDR3CatalogEntry || catalogEntry instanceof GaiaDR4CatalogEntry) {
+			return transformResponseToCatalogEntries(GaiaQueryService.fetch(catalogEntry.getCatalogQueryUrl()), catalogEntry);
 		}
 		return transformResponseToCatalogEntries(
 				readResponse(establishHttpConnection(catalogEntry.getCatalogQueryUrl()), catalogEntry.getCatalogName()),
@@ -50,8 +50,8 @@ public class CatalogQueryService {
 		if (catalogEntry instanceof NoirlabCatalogEntry entry) {
 			return NoirlabQueryService.query(entry, entry.getMotionQueryUrl());
 		}
-		if (catalogEntry instanceof GaiaDR4CatalogEntry entry) {
-			return transformResponseToCatalogEntries(GaiaQueryService.fetch(entry.getMotionQueryUrl()), entry);
+		if (catalogEntry instanceof GaiaDR3CatalogEntry || catalogEntry instanceof GaiaDR4CatalogEntry) {
+			return transformResponseToCatalogEntries(GaiaQueryService.fetch(catalogEntry.getMotionQueryUrl()), catalogEntry);
 		}
 		return transformResponseToCatalogEntries(
 				readResponse(establishHttpConnection(catalogEntry.getMotionQueryUrl()), catalogEntry.getCatalogName()),

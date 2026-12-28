@@ -3,7 +3,6 @@ package astro.tool.box.tab;
 import astro.tool.box.catalog.CatalogEntry;
 import astro.tool.box.enumeration.LookAndFeel;
 import astro.tool.box.enumeration.TabCode;
-import astro.tool.box.enumeration.TapProvider;
 import astro.tool.box.enumeration.WiseBand;
 import astro.tool.box.main.Application;
 import astro.tool.box.panel.DualListBox;
@@ -42,7 +41,6 @@ public class SettingsTab implements Tab {
 	public static final Properties USER_SETTINGS = new Properties();
 	// Global settings
 	public static final String LOOK_AND_FEEL = "lookAndFeel";
-	public static final String TAP_PROVIDER = "tapProvider";
 	public static final String PROXY_ADDRESS = "proxyAddress";
 	public static final String PROXY_PORT = "proxyPort";
 	public static final String USE_PROXY = "useProxy";
@@ -94,7 +92,6 @@ public class SettingsTab implements Tab {
 	private static final String IMAGE_SERIES_WISE_TIME_SERIES = "imageSeriesWiseTimeSeries";
 	// Catalogs
 	private static final String CATALOGS = "catalogs";
-	public static String DEFAULT_TAP_PROVIDER = TapProvider.VIZIER.name();
 	public static String DEFAULT_LOOK_AND_FEEL = LookAndFeel.Flat_Light.name();
 	private final JFrame baseFrame;
 	private final JTabbedPane tabbedPane;
@@ -103,7 +100,6 @@ public class SettingsTab implements Tab {
 	private final ImageSeriesTab imageSeriesTab;
 	private final BatchQueryTab batchQueryTab;
 	private LookAndFeel lookAndFeel;
-	private TapProvider tapProvider;
 	private String proxyAddress;
 	private int proxyPort;
 	private boolean useProxy;
@@ -280,14 +276,13 @@ public class SettingsTab implements Tab {
 			int gridRows = 12;
 
 			// Global settings
-			JPanel globalSettings = new JPanel(new GridLayout(gridRows, 2));
+			JPanel globalSettings = new JPanel(new GridLayout(0, 2));
 			globalSettings.setBorder(BorderFactory.createTitledBorder(BorderFactory.createEtchedBorder(),
 					"Global Settings", TitledBorder.LEFT, TitledBorder.TOP));
 			globalSettings.setPreferredSize(new Dimension(475, panelHeight));
 			containerPanel.add(globalSettings);
 
 			lookAndFeel = LookAndFeel.valueOf(USER_SETTINGS.getProperty(LOOK_AND_FEEL, DEFAULT_LOOK_AND_FEEL));
-			tapProvider = TapProvider.valueOf(USER_SETTINGS.getProperty(TAP_PROVIDER, DEFAULT_TAP_PROVIDER));
 			proxyAddress = USER_SETTINGS.getProperty(PROXY_ADDRESS, "");
 			String port = USER_SETTINGS.getProperty(PROXY_PORT, "0");
 			proxyPort = port.isEmpty() ? 0 : Integer.parseInt(port);
@@ -302,32 +297,6 @@ public class SettingsTab implements Tab {
 			JComboBox themes = new JComboBox(LookAndFeel.values());
 			themes.setSelectedItem(lookAndFeel);
 			globalSettings.add(themes);
-
-			globalSettings.add(new JLabel("AllWISE, CatWISE, unWISE and 2MASS: ", SwingConstants.RIGHT));
-			globalSettings.add(new JLabel("IRSA"));
-
-			globalSettings.add(new JLabel("TAP provider for Gaia DR3: ", SwingConstants.RIGHT));
-
-			JPanel radioPanel = new JPanel(new GridLayout(1, 2));
-			globalSettings.add(radioPanel);
-
-			boolean isVizierTap = tapProvider.equals(TapProvider.VIZIER);
-			boolean isNoaoTap = tapProvider.equals(TapProvider.NOIRLAB);
-
-			if (!isVizierTap && !isNoaoTap) {
-				isNoaoTap = true;
-			}
-
-			JRadioButton vizierButton = new JRadioButton("VizieR", isVizierTap);
-			radioPanel.add(vizierButton);
-
-			JRadioButton noirlabButton = new JRadioButton("Other", isNoaoTap);
-			radioPanel.add(noirlabButton);
-
-			ButtonGroup buttonGroup = new ButtonGroup();
-
-			buttonGroup.add(vizierButton);
-			buttonGroup.add(noirlabButton);
 
 			globalSettings.add(new JLabel("Proxy host name: ", SwingConstants.RIGHT));
 			JTextField proxyAddressField = new JTextField(proxyAddress);
@@ -661,7 +630,6 @@ public class SettingsTab implements Tab {
 				try {
 					// Global settings
 					lookAndFeel = (LookAndFeel) themes.getSelectedItem();
-					tapProvider = noirlabButton.isSelected() ? TapProvider.IRSA : TapProvider.VIZIER;
 					proxyAddress = proxyAddressField.getText();
 					String text = proxyPortField.getText();
 					proxyPort = text.isEmpty() ? 0 : Integer.parseInt(text);
@@ -735,7 +703,6 @@ public class SettingsTab implements Tab {
 				SwingUtilities.updateComponentTreeUI(baseFrame);
 
 				USER_SETTINGS.setProperty(LOOK_AND_FEEL, lookAndFeel.name());
-				USER_SETTINGS.setProperty(TAP_PROVIDER, tapProvider.name());
 				USER_SETTINGS.setProperty(PROXY_ADDRESS, proxyAddressField.getText());
 				USER_SETTINGS.setProperty(PROXY_PORT, proxyPortField.getText());
 				USER_SETTINGS.setProperty(USE_PROXY, String.valueOf(useProxy));

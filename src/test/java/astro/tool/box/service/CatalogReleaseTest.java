@@ -244,6 +244,7 @@ public class CatalogReleaseTest {
 		assert field(entry, "ESP-UCD flags").equals("001");
 		assert field(entry.copy(), "ESP-UCD youth index").equals("0.6");
 		assert field(entry, "FLAME radius (Rsun)").isEmpty();
+		testGaiaDR3();
 		testGaiaCatalogs();
 		testIrsaCatalogs();
 		testAsync(result);
@@ -310,6 +311,28 @@ public class CatalogReleaseTest {
 		} catch (IOException expected) {
 			assert expected.getMessage().contains("CSV");
 		}
+	}
+
+	private static void testGaiaDR3() throws IOException {
+		var gaia = new GaiaDR3CatalogEntry();
+		gaia.setRa(269.452);
+		gaia.setDec(4.7394);
+		gaia.setSearchRadius(30);
+		gaia.setTpm(1000);
+		for (String url : List.of(gaia.getCatalogQueryUrl(), gaia.getMotionQueryUrl())) {
+			assert url.startsWith("https://gea.esac.esa.int/tap-server/tap/sync?");
+			String query = URLDecoder.decode(url, StandardCharsets.UTF_8);
+			assert query.contains("gaiadr3.gaia_source");
+			assert query.contains("phot_g_mean_flux_over_error");
+		}
+		assert !gaia.getCatalogQueryUrl().contains("SQRT");
+		assert URLDecoder.decode(gaia.getMotionQueryUrl(), StandardCharsets.UTF_8)
+				.contains("SQRT(pmra * pmra + pmdec * pmdec) >= 1000.0");
+		var star = (GaiaDR3CatalogEntry) fixture("gaia-dr3-esa", gaia).get(0);
+		assert star.getSourceId().equals("4472832130942575872");
+		assert star.getTotalProperMotion() > 10000;
+		assert Math.abs(star.getG_err() - 2.5 / Math.log(10) / 1553.9851) < 1e-10;
+		assert star.getBP_err() > 0 && star.getRP_err() > 0;
 	}
 
 	private static void testGaiaCatalogs() throws IOException {

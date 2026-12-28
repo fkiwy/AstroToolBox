@@ -1,7 +1,5 @@
 package astro.tool.box.util;
 
-import astro.tool.box.enumeration.TapProvider;
-
 import java.io.UnsupportedEncodingException;
 import java.net.URLEncoder;
 import java.util.ArrayList;
@@ -10,7 +8,6 @@ import java.util.List;
 import java.util.Map;
 
 import static astro.tool.box.main.ToolboxHelper.writeErrorLog;
-import static astro.tool.box.tab.SettingsTab.*;
 import static astro.tool.box.util.Constants.ENCODING;
 import static astro.tool.box.util.Constants.LINE_SEP_TEXT_AREA;
 
@@ -31,14 +28,6 @@ public class MiscUtils {
 	private static void add(String spt, int i, int j) {
 		SPECTRAL_TYPES.put(spt + i, j + .0);
 		SPECTRAL_TYPES.put(spt + i + ".5", j + .5);
-	}
-
-	public static boolean isVizierTAP() {
-		return TapProvider.VIZIER.equals(getTapProvider());
-	}
-
-	private static TapProvider getTapProvider() {
-		return TapProvider.valueOf(getUserSetting(TAP_PROVIDER, DEFAULT_TAP_PROVIDER));
 	}
 
 	public static void addRow(StringBuilder query, String row) {

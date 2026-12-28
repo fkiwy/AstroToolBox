@@ -17,7 +17,6 @@ import static astro.tool.box.function.PhotometricFunctions.calculateAbsoluteMagn
 import static astro.tool.box.function.PhotometricFunctions.calculateAbsoluteMagnitudeFromParallaxError;
 import static astro.tool.box.util.Comparators.*;
 import static astro.tool.box.util.Constants.ESA_GAIA_TAP_URL;
-import static astro.tool.box.util.Constants.VIZIER_TAP_URL;
 import static astro.tool.box.util.ConversionFactors.DEG_ARCSEC;
 import static astro.tool.box.util.MiscUtils.*;
 
@@ -127,84 +126,52 @@ public class GaiaDR3CatalogEntry implements CatalogEntry, ProperMotionQuery, Pro
 	public GaiaDR3CatalogEntry(Map<String, Integer> columns, String[] values) {
 		this.columns = columns;
 		this.values = values;
-		if (isVizierTAP()) {
-			sourceId = toLong(values[columns.get("Source")]);
-			ra = toDouble(values[columns.get("RA_ICRS")]);
-			dec = toDouble(values[columns.get("DE_ICRS")]);
-			plx = toDouble(values[columns.get("Plx")]);
-			plx_err = toDouble(values[columns.get("e_Plx")]);
-			pmra = toDouble(values[columns.get("pmRA")]);
-			pmra_err = toDouble(values[columns.get("e_pmRA")]);
-			pmdec = toDouble(values[columns.get("pmDE")]);
-			pmdec_err = toDouble(values[columns.get("e_pmDE")]);
-			Gmag = toDouble(values[columns.get("Gmag")]);
-			G_err = toDouble(values[columns.get("e_Gmag")]);
-			BPmag = toDouble(values[columns.get("BPmag")]);
-			BP_err = toDouble(values[columns.get("e_BPmag")]);
-			RPmag = toDouble(values[columns.get("RPmag")]);
-			RP_err = toDouble(values[columns.get("e_RPmag")]);
-			BP_RP = toDouble(values[columns.get("BP-RP")]);
-			BP_G = toDouble(values[columns.get("BP-G")]);
-			G_RP = toDouble(values[columns.get("G-RP")]);
-			ruwe = toDouble(values[columns.get("RUWE")]);
-			radvel = toDouble(values[columns.get("RV")]);
-			radvel_err = toDouble(values[columns.get("e_RV")]);
-			teff_gspphot = toDouble(values[columns.get("Teff")]);
-			teff_gspphot_lower = toDouble(values[columns.get("b_Teff")]);
-			teff_gspphot_upper = toDouble(values[columns.get("B_Teff")]);
-			logg_gspphot = toDouble(values[columns.get("logg")]);
-			logg_gspphot_lower = toDouble(values[columns.get("b_logg")]);
-			logg_gspphot_upper = toDouble(values[columns.get("B_logg")]);
-			mh_gspphot = toDouble(values[columns.get("[Fe/H]")]);
-			mh_gspphot_lower = toDouble(values[columns.get("b_[Fe/H]")]);
-			mh_gspphot_upper = toDouble(values[columns.get("B_[Fe/H]")]);
-			distance_gspphot = toDouble(values[columns.get("Dist")]);
-			distance_gspphot_lower = toDouble(values[columns.get("b_Dist")]);
-			distance_gspphot_upper = toDouble(values[columns.get("B_Dist")]);
-			phot_variable_flag = values[columns.get("VarFlag")];
-			classprob_dsc_combmod_quasar = toDouble(values[columns.get("PQSO")]);
-			classprob_dsc_combmod_galaxy = toDouble(values[columns.get("PGal")]);
-			classprob_dsc_combmod_star = toDouble(values[columns.get("PSS")]);
-			ag_gspphot = toDouble(values[columns.get("AG")]);
-			ebpminrp_gspphot = toDouble(values[columns.get("E(BP-RP)")]);
-		} else {
-			sourceId = toLong(values[columns.get("source_id")]);
-			ra = toDouble(values[columns.get("ra")]);
-			dec = toDouble(values[columns.get("dec")]);
-			plx = toDouble(values[columns.get("parallax")]);
-			plx_err = toDouble(values[columns.get("parallax_error")]);
-			pmra = toDouble(values[columns.get("pmra")]);
-			pmra_err = toDouble(values[columns.get("pmra_error")]);
-			pmdec = toDouble(values[columns.get("pmdec")]);
-			pmdec_err = toDouble(values[columns.get("pmdec_error")]);
-			Gmag = toDouble(values[columns.get("phot_g_mean_mag")]);
-			BPmag = toDouble(values[columns.get("phot_bp_mean_mag")]);
-			RPmag = toDouble(values[columns.get("phot_rp_mean_mag")]);
-			BP_RP = toDouble(values[columns.get("bp_rp")]);
-			BP_G = toDouble(values[columns.get("bp_g")]);
-			G_RP = toDouble(values[columns.get("g_rp")]);
-			ruwe = toDouble(values[columns.get("ruwe")]);
-			radvel = toDouble(values[columns.get("radial_velocity")]);
-			radvel_err = toDouble(values[columns.get("radial_velocity_error")]);
-			teff_gspphot = toDouble(values[columns.get("teff_gspphot")]);
-			teff_gspphot_lower = toDouble(values[columns.get("teff_gspphot_lower")]);
-			teff_gspphot_upper = toDouble(values[columns.get("teff_gspphot_upper")]);
-			logg_gspphot = toDouble(values[columns.get("logg_gspphot")]);
-			logg_gspphot_lower = toDouble(values[columns.get("logg_gspphot_lower")]);
-			logg_gspphot_upper = toDouble(values[columns.get("logg_gspphot_upper")]);
-			mh_gspphot = toDouble(values[columns.get("mh_gspphot")]);
-			mh_gspphot_lower = toDouble(values[columns.get("mh_gspphot_lower")]);
-			mh_gspphot_upper = toDouble(values[columns.get("mh_gspphot_upper")]);
-			distance_gspphot = toDouble(values[columns.get("distance_gspphot")]);
-			distance_gspphot_lower = toDouble(values[columns.get("distance_gspphot_lower")]);
-			distance_gspphot_upper = toDouble(values[columns.get("distance_gspphot_upper")]);
-			phot_variable_flag = values[columns.get("phot_variable_flag")];
-			classprob_dsc_combmod_quasar = toDouble(values[columns.get("classprob_dsc_combmod_quasar")]);
-			classprob_dsc_combmod_galaxy = toDouble(values[columns.get("classprob_dsc_combmod_galaxy")]);
-			classprob_dsc_combmod_star = toDouble(values[columns.get("classprob_dsc_combmod_star")]);
-			ag_gspphot = toDouble(values[columns.get("ag_gspphot")]);
-			ebpminrp_gspphot = toDouble(values[columns.get("ebpminrp_gspphot")]);
-		}
+		sourceId = toLong(values[columns.get("source_id")]);
+		ra = toDouble(values[columns.get("ra")]);
+		dec = toDouble(values[columns.get("dec")]);
+		plx = toDouble(values[columns.get("parallax")]);
+		plx_err = toDouble(values[columns.get("parallax_error")]);
+		pmra = toDouble(values[columns.get("pmra")]);
+		pmra_err = toDouble(values[columns.get("pmra_error")]);
+		pmdec = toDouble(values[columns.get("pmdec")]);
+		pmdec_err = toDouble(values[columns.get("pmdec_error")]);
+		Gmag = toDouble(values[columns.get("phot_g_mean_mag")]);
+		BPmag = toDouble(values[columns.get("phot_bp_mean_mag")]);
+		RPmag = toDouble(values[columns.get("phot_rp_mean_mag")]);
+		G_err = magnitudeError("g");
+		BP_err = magnitudeError("bp");
+		RP_err = magnitudeError("rp");
+		BP_RP = toDouble(values[columns.get("bp_rp")]);
+		BP_G = toDouble(values[columns.get("bp_g")]);
+		G_RP = toDouble(values[columns.get("g_rp")]);
+		ruwe = toDouble(values[columns.get("ruwe")]);
+		radvel = toDouble(values[columns.get("radial_velocity")]);
+		radvel_err = toDouble(values[columns.get("radial_velocity_error")]);
+		teff_gspphot = toDouble(values[columns.get("teff_gspphot")]);
+		teff_gspphot_lower = toDouble(values[columns.get("teff_gspphot_lower")]);
+		teff_gspphot_upper = toDouble(values[columns.get("teff_gspphot_upper")]);
+		logg_gspphot = toDouble(values[columns.get("logg_gspphot")]);
+		logg_gspphot_lower = toDouble(values[columns.get("logg_gspphot_lower")]);
+		logg_gspphot_upper = toDouble(values[columns.get("logg_gspphot_upper")]);
+		mh_gspphot = toDouble(values[columns.get("mh_gspphot")]);
+		mh_gspphot_lower = toDouble(values[columns.get("mh_gspphot_lower")]);
+		mh_gspphot_upper = toDouble(values[columns.get("mh_gspphot_upper")]);
+		distance_gspphot = toDouble(values[columns.get("distance_gspphot")]);
+		distance_gspphot_lower = toDouble(values[columns.get("distance_gspphot_lower")]);
+		distance_gspphot_upper = toDouble(values[columns.get("distance_gspphot_upper")]);
+		phot_variable_flag = values[columns.get("phot_variable_flag")];
+		classprob_dsc_combmod_quasar = toDouble(values[columns.get("classprob_dsc_combmod_quasar")]);
+		classprob_dsc_combmod_galaxy = toDouble(values[columns.get("classprob_dsc_combmod_galaxy")]);
+		classprob_dsc_combmod_star = toDouble(values[columns.get("classprob_dsc_combmod_star")]);
+		ag_gspphot = toDouble(values[columns.get("ag_gspphot")]);
+		ebpminrp_gspphot = toDouble(values[columns.get("ebpminrp_gspphot")]);
+	}
+
+	// First-order propagation of the reported mean flux uncertainty.
+	private double magnitudeError(String band) {
+		Integer index = columns.get("phot_" + band + "_mean_flux_over_error");
+		double snr = index == null ? 0 : toDouble(values[index]);
+		return snr > 0 ? 2.5 / Math.log(10) / snr : 0;
 	}
 
 	@Override
@@ -336,77 +303,15 @@ public class GaiaDR3CatalogEntry implements CatalogEntry, ProperMotionQuery, Pro
 
 	@Override
 	public String getCatalogQueryUrl() {
-		if (isVizierTAP()) {
-			return VIZIER_TAP_URL + encodeQuery(createCatalogQuery());
-		} else {
-			return ESA_GAIA_TAP_URL + encodeQuery(createAltCatalogQuery());
-		}
+		return ESA_GAIA_TAP_URL + encodeQuery(createCatalogQuery());
 	}
 
 	@Override
 	public String getMotionQueryUrl() {
-		if (isVizierTAP()) {
-			return VIZIER_TAP_URL + encodeQuery(createProperMotionQuery());
-		} else {
-			return ESA_GAIA_TAP_URL + encodeQuery(createAltProperMotionQuery());
-		}
+		return ESA_GAIA_TAP_URL + encodeQuery(createProperMotionQuery());
 	}
 
 	private String createCatalogQuery() {
-		StringBuilder query = new StringBuilder();
-		addRow(query, "SELECT Source,");
-		addRow(query, "       RA_ICRS,");
-		addRow(query, "       DE_ICRS,");
-		addRow(query, "       Plx,");
-		addRow(query, "       e_Plx,");
-		addRow(query, "       pmRA,");
-		addRow(query, "       e_pmRA,");
-		addRow(query, "       pmDE,");
-		addRow(query, "       e_pmDE,");
-		addRow(query, "       Gmag,");
-		addRow(query, "       e_Gmag,");
-		addRow(query, "       BPmag,");
-		addRow(query, "       e_BPmag,");
-		addRow(query, "       RPmag,");
-		addRow(query, "       e_RPmag,");
-		addRow(query, "       \"BP-RP\",");
-		addRow(query, "       \"BP-G\",");
-		addRow(query, "       \"G-RP\",");
-		addRow(query, "       RUWE,");
-		addRow(query, "       RV,");
-		addRow(query, "       e_RV,");
-		addRow(query, "       Teff,");
-		addRow(query, "       \"b_Teff\",");
-		addRow(query, "       \"B_Teff\",");
-		addRow(query, "       logg,");
-		addRow(query, "       \"b_logg\",");
-		addRow(query, "       \"B_logg\",");
-		addRow(query, "       \"[Fe/H]\",");
-		addRow(query, "       \"b_[Fe/H]\",");
-		addRow(query, "       \"B_[Fe/H]\",");
-		addRow(query, "       Dist,");
-		addRow(query, "       \"b_Dist\",");
-		addRow(query, "       \"B_Dist\",");
-		addRow(query, "       VarFlag,");
-		addRow(query, "       PQSO,");
-		addRow(query, "       PGal,");
-		addRow(query, "       PSS,");
-		addRow(query, "       AG,");
-		addRow(query, "       \"E(BP-RP)\"");
-		addRow(query, "FROM   \"I/355/gaiadr3\"");
-		addRow(query, "WHERE  1=CONTAINS(POINT('ICRS', RA_ICRS, DE_ICRS), CIRCLE('ICRS', " + ra + ", " + dec + ", "
-				+ searchRadius / DEG_ARCSEC + "))");
-		return query.toString();
-	}
-
-	private String createProperMotionQuery() {
-		StringBuilder query = new StringBuilder();
-		addRow(query, createCatalogQuery());
-		addRow(query, "AND    SQRT(pmRA * pmRA + pmDE * pmDE) >= " + tpm);
-		return query.toString();
-	}
-
-	private String createAltCatalogQuery() {
 		StringBuilder query = new StringBuilder();
 		addRow(query, "SELECT source_id,");
 		addRow(query, "       ra,");
@@ -420,6 +325,7 @@ public class GaiaDR3CatalogEntry implements CatalogEntry, ProperMotionQuery, Pro
 		addRow(query, "       phot_g_mean_mag,");
 		addRow(query, "       phot_bp_mean_mag,");
 		addRow(query, "       phot_rp_mean_mag,");
+		addRow(query, "       phot_g_mean_flux_over_error, phot_bp_mean_flux_over_error, phot_rp_mean_flux_over_error,");
 		addRow(query, "       bp_rp,");
 		addRow(query, "       bp_g,");
 		addRow(query, "       g_rp,");
@@ -450,9 +356,9 @@ public class GaiaDR3CatalogEntry implements CatalogEntry, ProperMotionQuery, Pro
 		return query.toString();
 	}
 
-	private String createAltProperMotionQuery() {
+	private String createProperMotionQuery() {
 		StringBuilder query = new StringBuilder();
-		addRow(query, createAltCatalogQuery());
+		addRow(query, createCatalogQuery());
 		addRow(query, "AND    SQRT(pmra * pmra + pmdec * pmdec) >= " + tpm);
 		return query.toString();
 	}
