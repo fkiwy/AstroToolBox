@@ -24,7 +24,10 @@ public class CatalogQueryService {
 		if (catalogEntry instanceof UkidssCatalogEntry entry) {
 			return queryUkidss(entry, false);
 		}
-		if (catalogEntry instanceof UhsCatalogEntry || catalogEntry instanceof VhsCatalogEntry) {
+		if (catalogEntry instanceof VhsCatalogEntry entry) {
+			return VhsQueryService.query(entry);
+		}
+		if (catalogEntry instanceof UhsCatalogEntry) {
 			return queryRegion(catalogEntry);
 		}
 		if (catalogEntry instanceof MocaCatalogEntry entry) {

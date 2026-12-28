@@ -52,7 +52,7 @@ Live checks used the Java-generated URLs at (269.452°, −24.3°) with a 28.8�
 * **Gaia NSS Resolved Pairs** joins `gaiadr4.nss_resolved_pair` by primary ID. The cone, overlay position, base astrometry and motion threshold refer to the primary in `gaia_source`. Pair fields include the secondary ID, model, separation, position angle, differential motion and flags. Nonpositive mass estimates are blank. Use Multiplicity to look up a component that may be a secondary. The overlays are called NSS multiple and NSS pairs.
 * **Finding the catalogs** — Select Gaia GBMS, Gaia Nearest Stars Dynamics, Gaia NSS Multiplicity and Gaia NSS Resolved Pairs in Settings if you have saved catalog preferences. Image Viewer calls their overlays Gaia GBMS and Gaia 10 pc. The photometric classifier skips the four subsets to avoid using Gaia photometry repeatedly.
 * **Live validation** — ESA asynchronous queries using TOP 3 and a 10 mas/yr minimum returned two DR4 and two GBMS rows at (10°, −40°) within 0.02°. One DR4 source had an ESP-UCD temperature of 2895 K. A 0.15° cone around (217.4°, −62.68°) returned three Proxima Cen models. A 0.35° cone at (10°, −40°) with the same motion threshold returned three rows per NSS table with TOP 3. Both reported primary 5000125888630288256 and companion 5000125888629584640. The CSV fixtures in src/test/resources retain these results for offline regression checks.
-* **VHS DR7 replaces DR5** through the shared UHS/VHS region service. Saved catalog selections and Gaia overlay keys carry forward. The VSA DR7 request timed out, so live availability and default columns still need confirmation. ESO V3 remains a separately documented option because its DR7 equivalence is unverified.
+* **VHS DR7 replaces DR5** through Edinburgh TAP. Saved catalog selections and Gaia overlay keys carry forward.
 * The offline regression test in src/test/java/astro/tool/box/service/CatalogReleaseTest.java uses a real ESA CSV, simulated region responses and a local UWS server. Run its main method with assertions enabled from the repository root. No live GUI test was performed.
 
 The remaining sections describe the original survey and migration candidates at the baseline commit.
@@ -108,11 +108,9 @@ For a second Gaia host, test [AIP](https://gaia.aip.de/tap) for each release ind
 
 ## VHS through the Vista Science Archive
 
-The [VSA release history](http://vsa.roe.ac.uk/releasehistory.html) identifies VHSDR5 as the public release of VHSv20161007 on 10 January 2018 and VHSDR7 as the final public release. The archive history supersedes Astroquery’s short database list. The upgraded region request selects VHSDR7.
+The [VSA release history](http://vsa.roe.ac.uk/releasehistory.html) identifies VHSDR5 as the public release of VHSv20161007 on 10 January 2018 and VHSDR7 as the final public release.
 
-The [region form](http://vsa.roe.ac.uk:8080/vdfs/Vregion_form.jsp) and this [trial DR7 query](http://vsa.roe.ac.uk:8080/vdfs/WSASQL?database=VHSDR7&programmeID=110&from=source&formaction=region&ra=10&dec=-40&sys=J&radius=1.2&xSize=&ySize=&format=CSV&compress=NONE&select=default) both timed out from this workspace. The public home page worked. Current DR7 query access and CSV headers remain unverified.
-
-RegionQueryService now handles the region request and HTML-to-CSV download for both surveys. Astroquery vsa/core.py supplies programme ID 110 and the WSASQL path. Convert arcseconds to arcminutes (72″ becomes 1.2′ for the ESO comparison). Preserve the first commented header, skip subsequent comments, and map columns by name. Check whether default output supplies all 16 fields, especially RA2000/DEC2000 and the four colors. Request explicit vhsSource columns if necessary. Treat a missing download link as an error unless the response explicitly reports zero matches.
+ATB queries `VHSDR7.vhsSource` through [Edinburgh TAP](http://tap.roe.ac.uk/vsa) with a 60-second read timeout. The earlier region service on port 8080 timed out. The TAP server rejected CONTAINS, so ATB uses ranges of depth-20 HTM IDs and a coordinate bounding box, then checks the exact angular radius locally. The 72″ cone at (10°, −40°) returned 15 of 22 box candidates, matching the same cone filtered from 214 candidates retrieved using HTM alone. UHS and UKIDSS continue to use WSA region searches.
 
 ## Reproducible discovery checks
 

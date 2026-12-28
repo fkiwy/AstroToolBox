@@ -6,7 +6,7 @@ import astro.tool.box.enumeration.Alignment;
 import astro.tool.box.enumeration.Band;
 import astro.tool.box.enumeration.Color;
 import astro.tool.box.enumeration.JColor;
-import astro.tool.box.service.RegionQueryService;
+import astro.tool.box.service.VhsQueryService;
 
 import java.util.*;
 
@@ -189,7 +189,7 @@ public class VhsCatalogEntry implements CatalogEntry {
 
 	@Override
 	public String getCatalogQueryUrl() {
-		return RegionQueryService.VHS.url(this);
+		return VhsQueryService.url(this);
 	}
 
 	@Override

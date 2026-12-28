@@ -18,8 +18,7 @@ import static astro.tool.box.util.ConversionFactors.ARCMIN_ARCSEC;
 
 /** Edinburgh region searches return an HTML page linking to the result CSV. */
 public enum RegionQueryService {
-	UHS("wsa.roe.ac.uk:8080/wsa", "UHSDR3", 107),
-	VHS("vsa.roe.ac.uk:8080/vdfs", "VHSDR7", 110);
+	UHS("wsa.roe.ac.uk:8080/wsa", "UHSDR3", 107);
 
 	private final String endpoint;
 

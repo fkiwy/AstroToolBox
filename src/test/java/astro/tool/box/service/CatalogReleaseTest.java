@@ -190,28 +190,65 @@ public class CatalogReleaseTest {
 		assert service.getCatalogEntriesByCoordsAndTpm(request).size() == 6;
 	}
 
+	private static boolean covers(String sql, long id) {
+		var matcher = java.util.regex.Pattern.compile("htmID BETWEEN ([0-9]+) AND ([0-9]+)").matcher(sql);
+		while (matcher.find()) {
+			if (Long.parseLong(matcher.group(1)) <= id && id <= Long.parseLong(matcher.group(2))) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static void checkVhs() throws IOException {
+		var vhs = new VhsCatalogEntry();
+		vhs.setRa(10);
+		vhs.setDec(-40);
+		vhs.setSearchRadius(72);
+		String query = URLDecoder.decode(vhs.getCatalogQueryUrl(), StandardCharsets.UTF_8);
+		assert query.startsWith("http://tap.roe.ac.uk/vsa/sync?");
+		assert query.contains("FROM VHSDR7.vhsSource WHERE (htmID BETWEEN");
+		assert query.contains("dec BETWEEN -40.02 AND -39.98") && query.contains("ra BETWEEN");
+		assert covers(query, 9767999106640L);
+		assert covers(VhsQueryService.htmRanges(348.0371935559814, -18.95889931500927, 0.001), 12878674607468L);
+		String sample = Files.readString(Path.of("src/test/resources/vhs-dr7.csv"));
+		var rows = VhsQueryService.parse(vhs, csv(sample));
+		assert rows.size() == 15; // Seven more sources lie in the corners of the search box.
+		assert rows.stream().allMatch(row -> row.copy().getSourceId().equals(row.getSourceId()));
+
+		String header = "sourceID,ra,dec,mergedClass,yAperMag3,yAperMag3Err,jAperMag3,jAperMag3Err,"
+				+ "hAperMag3,hAperMag3Err,ksAperMag3,ksAperMag3Err\n";
+		String tail = ",-1,17,.1,16,.1,-999999488,0,15,.1\n";
+		vhs.setRa(0);
+		query = URLDecoder.decode(vhs.getCatalogQueryUrl(), StandardCharsets.UTF_8);
+		assert query.contains("OR ra <=") && covers(query, 12782930240336L) && covers(query, 8866977289120L);
+		rows = VhsQueryService.parse(vhs, csv(header + "1,359.999,-40" + tail + "2,0.001,-40" + tail));
+		assert rows.size() == 2;
+		var source = (VhsCatalogEntry) rows.get(0).copy();
+		assert source.getJmag() == 16 && source.getHmag() == 0 && source.getKmag() == 15;
+		for (int sign : new int[]{-1, 1}) {
+			vhs.setDec(sign * 89.99);
+			query = URLDecoder.decode(vhs.getCatalogQueryUrl(), StandardCharsets.UTF_8);
+			assert !query.contains("ra BETWEEN") && !query.contains("NaN");
+			assert covers(query, sign > 0 ? 14568529069094L : 10170482557990L);
+			assert VhsQueryService.parse(vhs, csv(header + "3,180," + sign * 89.995 + tail)).size() == 1;
+		}
+		assert VhsQueryService.parse(vhs, csv(header)).isEmpty();
+		try {
+			VhsQueryService.parse(vhs, csv("<html>error</html>"));
+			throw new AssertionError("HTML accepted as empty result");
+		} catch (IOException expected) {
+			assert expected.getMessage().contains("sourceID");
+		}
+	}
+
 	public static void main(String[] args) throws IOException {
 		checkUkidss();
 		checkDes();
 		checkSsoDates();
 		checkNsc();
 		checkTessAndGaiaWd();
-		VhsCatalogEntry vhs = new VhsCatalogEntry();
-		vhs.setSearchRadius(72);
-		assert vhs.getCatalogQueryUrl().contains("database=VHSDR7&programmeID=110");
-		assert vhs.getCatalogQueryUrl().contains("&radius=1.2&");
-		String header = "# sourceID,ra,dec,mergedClass,yAperMag3,yAperMag3Err,jAperMag3,jAperMag3Err,"
-				+ "hAperMag3,hAperMag3Err,ksAperMag3,ksAperMag3Err\n";
-		var rows = RegionQueryService.parse(vhs, csv(header + "# comment\n123,10,-40,-1,17,.1,16,.1,-999999488,0,15,.1\n"));
-		var source = (VhsCatalogEntry) rows.get(0).copy();
-		assert source.getJmag() == 16 && source.getHmag() == 0 && source.getKmag() == 15;
-		assert RegionQueryService.parse(vhs, csv(header)).isEmpty();
-		try {
-			RegionQueryService.parse(vhs, csv("<html>error</html>"));
-			throw new AssertionError("HTML accepted as empty result");
-		} catch (IOException expected) {
-			assert expected.getMessage().contains("sourceID");
-		}
+		checkVhs();
 
 		UhsCatalogEntry uhs = new UhsCatalogEntry();
 		assert uhs.getCatalogQueryUrl().contains("database=UHSDR3&programmeID=107");
