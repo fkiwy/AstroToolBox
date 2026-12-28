@@ -332,6 +332,12 @@ public class SettingsTab implements Tab {
 			globalSettings.add(new JLabel("(*) The file will be created by the tool. ", SwingConstants.RIGHT));
 			globalSettings.add(new JLabel("Example: C:/Folder/MyCollection.csv", SwingConstants.LEFT));
 
+			// Placeholders
+			for (int i = 0; i < 3; i++) {
+				globalSettings.add(new JLabel(""));
+				globalSettings.add(new JLabel(""));
+			}
+
 			// Miscellaneous settings
 			JPanel catalogQuerySettings = new JPanel(new GridLayout(gridRows, 2));
 			catalogQuerySettings.setBorder(BorderFactory.createTitledBorder(BorderFactory.createEtchedBorder(),
