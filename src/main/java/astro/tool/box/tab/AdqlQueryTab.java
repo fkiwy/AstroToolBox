@@ -3,6 +3,7 @@ package astro.tool.box.tab;
 import astro.tool.box.enumeration.JColor;
 import astro.tool.box.enumeration.JobStatus;
 import astro.tool.box.enumeration.TapProvider;
+import astro.tool.box.service.TapMetadataService;
 import astro.tool.box.util.CSVParser;
 import com.google.gson.*;
 import org.apache.http.NameValuePair;
@@ -74,8 +75,7 @@ public class AdqlQueryTab implements Tab {
 	private JTextField elapsedTime;
 	private JComboBox tapProvider;
 	private JComboBox jobIds;
-	private TableRowSorter<TableModel> catalogTableSorter;
-	private TableRowSorter<TableModel> catalogColumnSorter;
+	private SwingWorker<String, Void> metadataWorker;
 
 	private Timer checkQueryStatus;
 	private Instant startTime;
@@ -84,7 +84,6 @@ public class AdqlQueryTab implements Tab {
 	private String jobId;
 	private String jobStatus;
 	private String queryResults;
-	private String previousTableName;
 
 	private DocumentBuilder builder;
 
@@ -455,6 +454,9 @@ public class AdqlQueryTab implements Tab {
 			secondRow.add(tapProvider);
 			tapProvider.setSelectedItem(TapProvider.valueOf(getUserSetting(ADQL_TAP_PROVIDER, DEFAULT_TAP_PROVIDER)));
 			tapProvider.addActionListener((ActionEvent evt) -> {
+				if (catalogPanel != null) {
+					removeResultPanel();
+				}
 				refreshJobIdList();
 				setUserSetting(ADQL_TAP_PROVIDER, getTapProvider().name());
 				saveSettings();
@@ -494,55 +496,10 @@ public class AdqlQueryTab implements Tab {
 			JButton browseButton = new JButton("Browse tables");
 			secondRow.add(browseButton);
 			browseButton.addActionListener((ActionEvent evt) -> {
-				browseButton.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
 				removeResultPanel();
-				String query = "select schema_name, table_name, table_type, description from tap_schema.tables where schema_name != 'mydb' order by table_name";
-				String encodedQuery = query.replaceAll(" +", "%20");
-				try {
-					String result = readResponse(establishHttpConnection(createSynchQueryUrl(encodedQuery)),
-							QUERY_SERVICE);
-					if (TapProvider.ESA_GAIA.equals(getTapProvider())) {
-						result = result.replace("\n\"\r\n", "").replace("\n\"", "[br]").replace("\r\n", " ")
-								.replace("[br]", "\n\"");
-					}
-
-					catalogPanel = new JPanel(new GridLayout(1, 2));
-					centerPanel.add(catalogPanel);
-
-					JPanel catalogTablePanel = new JPanel();
-					catalogPanel.add(catalogTablePanel);
-					catalogTablePanel.setLayout(new BoxLayout(catalogTablePanel, BoxLayout.Y_AXIS));
-
-					catalogTableSorter = new TableRowSorter<>();
-					catalogTablePanel.add(readQueryResult(catalogTableSorter, result, AVAILABLE_TABLES));
-
-					JPanel filterPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
-					catalogTablePanel.add(filterPanel);
-					filterPanel.add(new JLabel("Table filter:"));
-					JTextField filterField = new JTextField(30);
-					filterPanel.add(filterField);
-					filterField.getDocument().addDocumentListener(new DocumentListener() {
-						@Override
-						public void changedUpdate(DocumentEvent e) {
-						}
-
-						@Override
-						public void insertUpdate(DocumentEvent e) {
-							catalogTableSorter.setRowFilter(getCustomRowFilter(filterField.getText()));
-						}
-
-						@Override
-						public void removeUpdate(DocumentEvent e) {
-							catalogTableSorter.setRowFilter(getCustomRowFilter(filterField.getText()));
-						}
-					});
-
-					baseFrame.setVisible(true);
-				} catch (IOException ex) {
-					showExceptionDialog(baseFrame, ex);
-				} finally {
-					browseButton.setCursor(Cursor.getDefaultCursor());
-				}
+				catalogPanel = new JPanel(new GridLayout(1, 2));
+				centerPanel.add(catalogPanel);
+				loadMetadata(null);
 			});
 
 			if (visible) {
@@ -662,58 +619,8 @@ public class AdqlQueryTab implements Tab {
 			resultTable.getSelectionModel().addListSelectionListener((ListSelectionEvent e) -> {
 				if (!e.getValueIsAdjusting()) {
 					int selectedRow = resultTable.getSelectedRow();
-					String tableName;
-					try {
-						tableName = (String) resultTable.getValueAt(selectedRow, 2);
-					} catch (ArrayIndexOutOfBoundsException ex) {
-						return;
-					}
-					if (tableName.equals(previousTableName)) {
-						return;
-					}
-					previousTableName = tableName;
-					resultTable.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
-					removeColumnPanel();
-					String query = "select * from tap_schema.columns where table_name = '" + tableName
-							+ "' order by column_name";
-					String encodedQuery = query.replaceAll(" +", "%20");
-					try {
-						String result = readResponse(establishHttpConnection(createSynchQueryUrl(encodedQuery)),
-								QUERY_SERVICE);
-
-						JPanel catalogColumnPanel = new JPanel();
-						catalogPanel.add(catalogColumnPanel);
-						catalogColumnPanel.setLayout(new BoxLayout(catalogColumnPanel, BoxLayout.Y_AXIS));
-
-						catalogColumnSorter = new TableRowSorter<>();
-						catalogColumnPanel.add(readQueryResult(catalogColumnSorter, result, "Table columns"));
-
-						JPanel filterPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
-						catalogColumnPanel.add(filterPanel);
-						filterPanel.add(new JLabel("Column filter:"));
-						JTextField filterField = new JTextField(30);
-						filterPanel.add(filterField);
-						filterField.getDocument().addDocumentListener(new DocumentListener() {
-							@Override
-							public void changedUpdate(DocumentEvent e) {
-							}
-
-							@Override
-							public void insertUpdate(DocumentEvent e) {
-								catalogColumnSorter.setRowFilter(getCustomRowFilter(filterField.getText()));
-							}
-
-							@Override
-							public void removeUpdate(DocumentEvent e) {
-								catalogColumnSorter.setRowFilter(getCustomRowFilter(filterField.getText()));
-							}
-						});
-
-						baseFrame.setVisible(true);
-					} catch (IOException ex) {
-						showExceptionDialog(baseFrame, ex);
-					} finally {
-						resultTable.setCursor(Cursor.getDefaultCursor());
+					if (selectedRow >= 0 && catalogPanel != null && SwingUtilities.isDescendingFrom(resultTable, catalogPanel)) {
+						loadMetadata((String) resultTable.getValueAt(selectedRow, 2));
 					}
 				}
 			});
@@ -726,8 +633,83 @@ public class AdqlQueryTab implements Tab {
 		return resultScrollPanel;
 	}
 
-	private String createSynchQueryUrl(String query) {
-		return getTapProviderUrl() + "/sync?request=doQuery&lang=ADQL&format=csv&query=" + query;
+	private void loadMetadata(String table) {
+		cancelMetadata();
+		TapProvider provider = getTapProvider();
+		boolean tables = table == null;
+		if (!tables && catalogPanel.getComponentCount() > 1) {
+			catalogPanel.remove(1);
+		}
+		JPanel panel = new JPanel();
+		panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+		catalogPanel.add(panel);
+		panel.add(new JLabel(tables ? "Loading tables..." : "Loading columns for " + table + "..."));
+		centerPanel.revalidate();
+		centerPanel.repaint();
+
+		metadataWorker = new SwingWorker<>() {
+			@Override
+			protected String doInBackground() throws IOException {
+				return TapMetadataService.fetch(provider, table);
+			}
+
+			@Override
+			protected void done() {
+				if (metadataWorker != this) {
+					return;
+				}
+				metadataWorker = null;
+				panel.removeAll();
+				try {
+					TableRowSorter<TableModel> sorter = new TableRowSorter<>();
+					panel.add(readQueryResult(sorter, get(), tables ? AVAILABLE_TABLES : "Table columns"));
+					JPanel filterPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+					panel.add(filterPanel);
+					filterPanel.add(new JLabel(tables ? "Table filter:" : "Column filter:"));
+					JTextField filter = new JTextField(30);
+					filterPanel.add(filter);
+					filter.getDocument().addDocumentListener(new DocumentListener() {
+						@Override
+						public void changedUpdate(DocumentEvent e) {
+							sorter.setRowFilter(getCustomRowFilter(filter.getText()));
+						}
+
+						@Override
+						public void insertUpdate(DocumentEvent e) {
+							changedUpdate(e);
+						}
+
+						@Override
+						public void removeUpdate(DocumentEvent e) {
+							changedUpdate(e);
+						}
+					});
+				} catch (Exception ex) {
+					Throwable cause = ex.getCause() == null ? ex : ex.getCause();
+					panel.removeAll();
+					panel.add(new JLabel("Could not load metadata from " + provider));
+					JButton retry = new JButton("Retry");
+					retry.addActionListener(event -> {
+						catalogPanel.remove(panel);
+						loadMetadata(table);
+					});
+					panel.add(retry);
+					showErrorDialog(baseFrame, "Could not load " + (tables ? "tables" : "columns")
+							+ " from " + provider + ". " + cause.getMessage());
+				}
+				panel.revalidate();
+				panel.repaint();
+			}
+		};
+		metadataWorker.execute();
+	}
+
+	private void cancelMetadata() {
+		SwingWorker<String, Void> worker = metadataWorker;
+		metadataWorker = null;
+		if (worker != null) {
+			worker.cancel(true);
+		}
 	}
 
 	private String createAsynchQueryUrl() {
@@ -775,14 +757,11 @@ public class AdqlQueryTab implements Tab {
 	}
 
 	private void removeResultPanel() {
+		cancelMetadata();
+		catalogPanel = null;
 		centerPanel.removeAll();
-	}
-
-	private void removeColumnPanel() {
-		int count = catalogPanel.getComponentCount();
-		if (count > 1) {
-			catalogPanel.remove(1);
-		}
+		centerPanel.revalidate();
+		centerPanel.repaint();
 	}
 
 	private void initStatus() {

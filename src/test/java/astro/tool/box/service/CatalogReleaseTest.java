@@ -3,6 +3,7 @@ package astro.tool.box.service;
 import astro.tool.box.catalog.*;
 import astro.tool.box.container.Overlays;
 import astro.tool.box.enumeration.Band;
+import astro.tool.box.enumeration.TapProvider;
 
 import com.sun.net.httpserver.HttpServer;
 import astro.tool.box.util.ServiceHelper;
@@ -248,6 +249,7 @@ public class CatalogReleaseTest {
 		testGaiaCatalogs();
 		testIrsaCatalogs();
 		testAsync(result);
+		testMetadataFallback();
 		Overlays overlays = new Overlays();
 		overlays.deserialize("GAIADR2,PM_GAIA_DR2");
 		assert overlays.isGaiadr4() && overlays.isPmgaiadr4();
@@ -406,6 +408,52 @@ public class CatalogReleaseTest {
 			assert row.copy().equals(row);
 		}
 		return rows;
+	}
+
+	private static void testMetadataFallback() throws IOException {
+		HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+		server.createContext("/sync", exchange -> {
+			try (exchange) {
+				exchange.sendResponseHeaders(503, -1);
+			}
+		});
+		server.createContext("/async", exchange -> {
+			try (exchange) {
+				String path = exchange.getRequestURI().getPath();
+				if (path.equals("/async")) {
+					String form = URLDecoder.decode(new String(exchange.getRequestBody().readAllBytes(),
+							StandardCharsets.UTF_8), StandardCharsets.UTF_8);
+					assert form.endsWith("&PHASE=RUN");
+					String job = form.contains("tap_schema.tables") ? "tables" : "columns";
+					exchange.getResponseHeaders().set("Location", "/async/" + job);
+					exchange.sendResponseHeaders(303, -1);
+					return;
+				}
+				String result = path.endsWith("/phase") ? "COMPLETED"
+						: path.contains("/tables/") ? "schema_name,table_name,table_type,description\n"
+						+ "gaiadr3,gaiadr3.gaia_source,table,\"First line,\nsecond line\"\n"
+						: "table_name,column_name\ngaiadr3.gaia_source,source_id\n";
+				byte[] body = result.getBytes(StandardCharsets.UTF_8);
+				exchange.sendResponseHeaders(200, body.length);
+				exchange.getResponseBody().write(body);
+			}
+		});
+		server.start();
+		try {
+			String endpoint = "http://127.0.0.1:" + server.getAddress().getPort();
+			String tables = TapMetadataService.fetch(TapProvider.ESA_GAIA, endpoint, null);
+			assert tables.lines().count() == 2 && tables.contains("First line, second line");
+			String columns = TapMetadataService.fetch(TapProvider.ESA_GAIA, endpoint, "gaiadr3.gaia_source");
+			assert columns.contains("gaiadr3.gaia_source,source_id");
+			try {
+				TapMetadataService.fetch(TapProvider.IRSA, endpoint, null);
+				throw new AssertionError("Unexpected fallback for another provider");
+			} catch (IOException expected) {
+				assert expected.getMessage().contains("503");
+			}
+		} finally {
+			server.stop(0);
+		}
 	}
 
 	private static void testAsync(String result) throws IOException {

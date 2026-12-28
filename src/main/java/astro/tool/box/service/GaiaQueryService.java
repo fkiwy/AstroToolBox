@@ -11,12 +11,20 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 
 final class GaiaQueryService {
 	static String fetch(String url) throws IOException {
+		String response = fetchWithFallback(url, ESA_GAIA_BASE_URL + "/async");
+		if (!response.startsWith("source_id,")) {
+			throw new IOException("Unexpected Gaia catalog CSV header");
+		}
+		return response;
+	}
+
+	static String fetchWithFallback(String url, String asyncEndpoint) throws IOException {
 		HttpURLConnection sync = openConnection(url, false);
 		if (sync.getResponseCode() != HttpURLConnection.HTTP_UNAVAILABLE) {
-			return csv(sync);
+			return read(sync);
 		}
 		sync.disconnect();
-		return async(ESA_GAIA_BASE_URL + "/async", URI.create(url).getRawQuery());
+		return async(asyncEndpoint, URI.create(url).getRawQuery());
 	}
 
 	// ESA can reject synchronous searches while still accepting UWS jobs.
@@ -44,7 +52,7 @@ final class GaiaQueryService {
 			String phase = read(openConnection(job + "/phase", false)).trim();
 			switch (phase) {
 				case "COMPLETED" -> {
-					return csv(openConnection(job + "/results/result", false));
+					return read(openConnection(job + "/results/result", false));
 				}
 				case "PENDING", "QUEUED", "EXECUTING" -> {
 					try {
@@ -59,14 +67,6 @@ final class GaiaQueryService {
 			}
 		}
 		throw new IOException("Timed out waiting for Gaia search");
-	}
-
-	private static String csv(HttpURLConnection connection) throws IOException {
-		String response = read(connection);
-		if (!response.startsWith("source_id,")) {
-			throw new IOException("Unexpected Gaia DR4 CSV header");
-		}
-		return response;
 	}
 
 	private static String read(HttpURLConnection connection) throws IOException {
