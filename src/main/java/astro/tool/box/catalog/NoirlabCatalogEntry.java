@@ -15,9 +15,8 @@ import static astro.tool.box.function.AstrometricFunctions.*;
 import static astro.tool.box.function.NumericFunctions.*;
 import static astro.tool.box.util.Comparators.*;
 import static astro.tool.box.util.Constants.DATE_TIME_FORMATTER;
-import static astro.tool.box.util.Constants.NOIRLAB_TAP_URL;
+import static astro.tool.box.util.Constants.NOIRLAB_QUERY_URL;
 import static astro.tool.box.util.ConversionFactors.DEG_ARCSEC;
-import static astro.tool.box.util.MiscUtils.addRow;
 import static astro.tool.box.util.MiscUtils.encodeQuery;
 
 public class NoirlabCatalogEntry implements CatalogEntry, ProperMotionQuery, ProperMotionCatalog {
@@ -252,61 +251,24 @@ public class NoirlabCatalogEntry implements CatalogEntry, ProperMotionQuery, Pro
 		return JColor.NAVY.val;
 	}
 
+	public static final String QUERY_COLUMNS = "id,ra,raerr,dec,decerr,pmra,pmraerr,pmdec,pmdecerr,class_star,"
+			+ "mjd,ndet,deltamjd,umag,uerr,gmag,gerr,rmag,rerr,imag,ierr,zmag,zerr,ymag,yerr,vrmag,vrerr,glat,glon";
+
 	@Override
 	public String getCatalogQueryUrl() {
-		return NOIRLAB_TAP_URL + encodeQuery(createCatalogQuery());
+		return NOIRLAB_QUERY_URL + encodeQuery(createCatalogQuery());
 	}
 
 	@Override
 	public String getMotionQueryUrl() {
-		return NOIRLAB_TAP_URL + encodeQuery(createProperMotionQuery());
+		String sql = createCatalogQuery() + " AND class_star > 0.5 AND ndet > 2 AND deltamjd > 180"
+				+ " AND SQRT(pmra * pmra + pmdec * pmdec) >= " + tpm;
+		return NOIRLAB_QUERY_URL + encodeQuery(sql);
 	}
 
 	private String createCatalogQuery() {
-		StringBuilder query = new StringBuilder();
-		addRow(query, "SELECT id,");
-		addRow(query, "       ra,");
-		addRow(query, "       raerr,");
-		addRow(query, "       dec,");
-		addRow(query, "       decerr,");
-		addRow(query, "       pmra,");
-		addRow(query, "       pmraerr,");
-		addRow(query, "       pmdec,");
-		addRow(query, "       pmdecerr,");
-		addRow(query, "       class_star,");
-		addRow(query, "       mjd,");
-		addRow(query, "       ndet,");
-		addRow(query, "       deltamjd,");
-		addRow(query, "       umag,");
-		addRow(query, "       uerr,");
-		addRow(query, "       gmag,");
-		addRow(query, "       gerr,");
-		addRow(query, "       rmag,");
-		addRow(query, "       rerr,");
-		addRow(query, "       imag,");
-		addRow(query, "       ierr,");
-		addRow(query, "       zmag,");
-		addRow(query, "       zerr,");
-		addRow(query, "       ymag,");
-		addRow(query, "       yerr,");
-		addRow(query, "       vrmag,");
-		addRow(query, "       vrerr,");
-		addRow(query, "       glat,");
-		addRow(query, "       glon");
-		addRow(query, "FROM   nsc_dr2.object");
-		addRow(query,
-				"WHERE  't'=q3c_radial_query(ra, dec, " + ra + ", " + dec + ", " + searchRadius / DEG_ARCSEC + ")");
-		return query.toString();
-	}
-
-	private String createProperMotionQuery() {
-		StringBuilder query = new StringBuilder();
-		addRow(query, createCatalogQuery());
-		addRow(query, "AND    class_star > 0.5");
-		addRow(query, "AND    ndet > 2");
-		addRow(query, "AND    deltamjd > 180");
-		addRow(query, "AND    SQRT(pmra * pmra + pmdec * pmdec) >= " + tpm);
-		return query.toString();
+		return "SELECT " + QUERY_COLUMNS + " FROM nsc_dr2.object WHERE 't'=q3c_radial_query(ra,dec,"
+				+ ra + "," + dec + "," + searchRadius / DEG_ARCSEC + ")";
 	}
 
 	@Override

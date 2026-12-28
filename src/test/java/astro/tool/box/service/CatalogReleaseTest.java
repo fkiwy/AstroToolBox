@@ -44,6 +44,59 @@ public class CatalogReleaseTest {
 		assert field(dwarf, "teff He (K)").isEmpty();
 	}
 
+	private static void checkNsc() throws IOException {
+		var nsc = new NoirlabCatalogEntry();
+		nsc.setRa(0.125);
+		nsc.setDec(-1.82);
+		nsc.setSearchRadius(90);
+		nsc.setTpm(100);
+		String cone = URLDecoder.decode(nsc.getCatalogQueryUrl(), StandardCharsets.UTF_8);
+		String motion = URLDecoder.decode(nsc.getMotionQueryUrl(), StandardCharsets.UTF_8);
+		assert cone.startsWith("https://datalab.noirlab.edu/query/query?ofmt=csv&out=&async=False&drop=False&sql=SELECT ");
+		assert cone.endsWith(" FROM nsc_dr2.object WHERE 't'=q3c_radial_query(ra,dec,0.125,-1.82,0.025)");
+		assert motion.equals(cone + " AND class_star > 0.5 AND ndet > 2 AND deltamjd > 180"
+				+ " AND SQRT(pmra * pmra + pmdec * pmdec) >= 100.0");
+
+		String sample = Files.readString(Path.of("src/test/resources/nsc-dr2.csv"));
+		String header = sample.lines().findFirst().orElseThrow();
+		HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+		server.createContext("/", exchange -> {
+			try (exchange) {
+				if (!"anonymous.0.0.anon_access".equals(exchange.getRequestHeaders().getFirst("X-DL-AuthToken"))) {
+					exchange.sendResponseHeaders(401, -1);
+					return;
+				}
+				String result = switch (exchange.getRequestURI().getPath()) {
+					case "/cone" -> sample;
+					case "/empty" -> header;
+					case "/invalid" -> header + "\ntruncated";
+					default -> "Error: Query failed";
+				};
+				byte[] body = result.getBytes(StandardCharsets.UTF_8);
+				exchange.sendResponseHeaders(200, body.length);
+				exchange.getResponseBody().write(body);
+			}
+		});
+		server.start();
+		try {
+			String base = "http://127.0.0.1:" + server.getAddress().getPort();
+			var rows = NoirlabQueryService.query(nsc, base + "/cone");
+			assert rows.size() == 1 && rows.get(0).getSourceId().equals("101120_3786");
+			assert rows.get(0).getTotalProperMotion() > 100;
+			assert NoirlabQueryService.query(nsc, base + "/empty").isEmpty();
+			for (String path : List.of("/invalid", "/error")) {
+				try {
+					NoirlabQueryService.query(nsc, base + path);
+					throw new AssertionError("Invalid NSC response accepted");
+				} catch (IOException expected) {
+					assert expected.getMessage().contains("NSC DR2");
+				}
+			}
+		} finally {
+			server.stop(0);
+		}
+	}
+
 	private static void checkSsoDates() throws IOException {
 		String csv = Files.readString(Path.of("src/test/resources/neowise-sso.csv"));
 		for (String date : List.of("2456986.63092", "56986.13092", "", "0")) {
@@ -140,6 +193,7 @@ public class CatalogReleaseTest {
 		checkUkidss();
 		checkDes();
 		checkSsoDates();
+		checkNsc();
 		checkTessAndGaiaWd();
 		VhsCatalogEntry vhs = new VhsCatalogEntry();
 		vhs.setSearchRadius(72);

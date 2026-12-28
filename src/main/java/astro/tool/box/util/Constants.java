@@ -20,7 +20,7 @@ public class Constants {
 
 	public static final String NOIRLAB_BASE_URL = "https://datalab.noirlab.edu/tap";
 
-	public static final String NOIRLAB_TAP_URL = NOIRLAB_BASE_URL + TAP_URL_PARAMS;
+	public static final String NOIRLAB_QUERY_URL = "https://datalab.noirlab.edu/query/query?ofmt=csv&out=&async=False&drop=False&sql=";
 
 	public static final String ESA_EUCLID_BASE_URL = "https://eas.esac.esa.int/tap-server/tap";
 

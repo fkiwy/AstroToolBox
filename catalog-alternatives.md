@@ -2,6 +2,10 @@
 
 Scope covers the 16 entries registered in [ToolboxHelper](src/main/java/astro/tool/box/main/ToolboxHelper.java) at dddde6a2 and the additional [catalog classes](src/main/java/astro/tool/box/catalog). The counts below assume both VizieR and NOIRLab are unavailable.
 
+## NSC DR2
+
+Coordinate and motion searches use the [Astro Data Lab Query Service](https://datalab.noirlab.edu/data/nsc) with anonymous SQL access to `nsc_dr2.object` and a 60-second read timeout. The 29 selected columns and motion filters are unchanged. This avoids the TAP endpoint but still depends on NOIRLab infrastructure.
+
 ## Solar System Objects
 
 A live IRSA TAP test centered on asteroid 2004 FY32 (356.387412°, +1.604693°) found one predicted observation in 52.6 seconds with the following filter.
@@ -101,7 +105,6 @@ For a second Gaia host, test [AIP](https://gaia.aip.de/tap) for each release ind
 | VHS DR5 | [VSA](http://vsa.roe.ac.uk/) published VHSDR5. [ESO TAP](https://archive.eso.org/tap_cat) returned all required fields. | Compare source IDs, band coverage, aperture magnitudes and classification before treating releases as interchangeable. |
 | Gaia EDR3 WD | Check the [Gentile Fusillo et al. release](https://doi.org/10.1093/mnras/stab2672) for a downloadable main table matching J/MNRAS/508/3877/maincat. Index locally by sky position if distribution terms permit. | Preserve white-dwarf probabilities and H/He model fits with uncertainties. Gaia source tables alone lack these derived data. |
 
-NSC DR2 is also NOIRLab-only. Check [Data Lab](https://datalab.noirlab.edu/) SQL for nsc_dr2.object if only TAP is down. It shares the operator. An independent replica needs object-level positions, proper motions and multi-band measurements from the same release.
 
 ## VHS through the Vista Science Archive
 

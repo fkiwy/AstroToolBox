@@ -30,6 +30,9 @@ public class CatalogQueryService {
 		if (catalogEntry instanceof MocaCatalogEntry entry) {
 			return entry.findCatalogEntries();
 		}
+		if (catalogEntry instanceof NoirlabCatalogEntry entry) {
+			return NoirlabQueryService.query(entry, entry.getCatalogQueryUrl());
+		}
 		if (catalogEntry instanceof GaiaDR4CatalogEntry entry) {
 			return transformResponseToCatalogEntries(GaiaQueryService.fetch(entry.getCatalogQueryUrl()), entry);
 		}
@@ -43,6 +46,9 @@ public class CatalogQueryService {
 			return queryUkidss(entry, true);
 		} else if (catalogEntry instanceof UhsCatalogEntry entry) {
 			return queryRegion(entry).stream().filter(e -> e.getTotalProperMotion() >= entry.getTpm()).toList();
+		}
+		if (catalogEntry instanceof NoirlabCatalogEntry entry) {
+			return NoirlabQueryService.query(entry, entry.getMotionQueryUrl());
 		}
 		if (catalogEntry instanceof GaiaDR4CatalogEntry entry) {
 			return transformResponseToCatalogEntries(GaiaQueryService.fetch(entry.getMotionQueryUrl()), entry);
