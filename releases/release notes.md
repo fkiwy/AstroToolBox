@@ -1,5 +1,17 @@
 ## Release notes
 
+### AstroToolBox v4.7.0
+
+- Gaia DR4 replaces DR2. Explore XP astrophysical parameters, the Gaia bottom-of-the-main-sequence sample (GBMS), Nearest Stars Dynamics, NSS Multiplicity and NSS Resolved Pairs. Hover over marked fields for descriptions. Gaia DR3 remains available through ESA.
+- VHS now uses DR7 through Edinburgh TAP. UKIDSS DR11 now uses the WFCAM Science Archive. UHS and UKIDSS share region search code.
+- AllWISE, CatWISE2020, 2MASS and unWISE now use IRSA TAP. DES DR2, TESS Input Catalog v8 and Gaia EDR3 white dwarfs use the Harvard VizieR mirror. DES exports now align the grizY columns correctly.
+- NSC DR2 coordinate and proper motion searches now use the NOIRLab Astro Data Lab Query Service.
+- SIMBAD tries the preferred site first, then the other site in Strasbourg or Harvard, and finally IDIA. Other catalog searches can continue during a SIMBAD outage.
+- ESA table browsing can retry through asynchronous TAP after HTTP 503. The ADQL tab adds a maximum record setting for ESA queries. Global settings include placeholders and remove obsolete provider choices.
+- Clicking catalog and WISE artifact overlays opens object details without launching another ATB instance. Solar System Objects now displays corrected perihelion dates.
+
+**Service limitations.** Harvard ASU still depends on VizieR data. Custom overlays may depend on their original providers. SIMBAD can be unavailable across all three sites. Solar System Objects retains its existing IRSA spatial query and can still time out.
+
 ### AstroToolBox v4.6.2
 - Restore WISEview cutouts using the new API
 - Download WISEview cutouts in parallel
